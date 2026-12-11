@@ -1,0 +1,2962 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>折纸飞行屋 · 三维立体分步折纸与纸飞机调校</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Gochi+Hand&family=ZCOOL+KuaiLe&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --paper-bg: #EFE9DB;
+    --ticket-cream: #F6EAD6;
+    --ticket-light: #FBF5E8;
+    --ticket-groove: #E4D6BD;
+    --ink-plum: #3A2A33;
+    --ink-muted: #6E5A63;
+    --berry-rose: #C9486A;
+    --berry-bright: #DC587B;
+    --meadow-green: #7FB846;
+    --sky-candy: #3B9AE1;
+    --honey-amber: #EB8C2D;
+    --slate-locked: #C8C1C6;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+  }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: var(--paper-bg);
+    color: var(--ink-plum);
+    font-family: "ZCOOL KuaiLe", "Gochi Hand", "YouYuan", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", cursive, sans-serif;
+  }
+
+  .stage-root {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: radial-gradient(circle at 50% 46%, #F5EFE2 0%, #EFE9DB 62%, #DFD5C2 100%);
+  }
+
+  /* 绘本羊皮纸柔和四角暗晕 */
+  .stage-vignette {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    box-shadow: inset 0 0 90px rgba(92, 68, 58, 0.16);
+    z-index: 2;
+  }
+
+  #glCanvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    touch-action: none;
+    cursor: grab;
+    z-index: 1;
+  }
+
+  #glCanvas:active {
+    cursor: grabbing;
+  }
+
+  /* 折纸到位时的卡通飘浮音符与小星星层 */
+  .particle-layer {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    overflow: hidden;
+    z-index: 3;
+  }
+
+  .pop-note {
+    position: absolute;
+    font-size: 24px;
+    font-weight: 700;
+    color: #FFD54F;
+    text-shadow: 2px 2px 0 var(--ink-plum), -1px -1px 0 var(--ink-plum), 1px -1px 0 var(--ink-plum), -1px 1px 0 var(--ink-plum);
+    animation: floatUpPop 1.25s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
+
+  @keyframes floatUpPop {
+    0%   { opacity: 0; transform: translate(-50%, 10px) scale(0.4) rotate(-14deg); }
+    25%  { opacity: 1; transform: translate(-50%, -14px) scale(1.15) rotate(8deg); }
+    100% { opacity: 0; transform: translate(-50%, -58px) scale(0.85) rotate(-6deg); }
+  }
+
+  /* 通用手作双线票据外观 */
+  .ticket-box {
+    background: var(--ticket-cream);
+    border: 2.5px solid var(--ink-plum);
+    border-radius: 8px;
+    box-shadow:
+      inset 0 0 0 3px var(--ticket-light),
+      inset 0 0 0 4.5px rgba(58, 42, 51, 0.78),
+      3px 4px 0 var(--ink-plum);
+    color: var(--ink-plum);
+  }
+
+  .ticket-btn {
+    background: var(--ticket-cream);
+    border: 2.5px solid var(--ink-plum);
+    border-radius: 8px;
+    box-shadow:
+      inset 0 0 0 2.5px var(--ticket-light),
+      inset 0 0 0 4px rgba(58, 42, 51, 0.78),
+      3px 4px 0 var(--ink-plum);
+    color: var(--ink-plum);
+    font-family: inherit;
+    cursor: pointer;
+    transition: transform 0.14s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.12s, background 0.15s;
+  }
+
+  .ticket-btn:hover:not(:disabled) {
+    transform: translateY(-2px) rotate(0deg) !important;
+    background: var(--ticket-light);
+  }
+
+  .ticket-btn:active:not(:disabled) {
+    transform: translate(2px, 3px) !important;
+    box-shadow:
+      inset 0 0 0 2.5px var(--ticket-light),
+      inset 0 0 0 4px rgba(58, 42, 51, 0.78),
+      1px 1px 0 var(--ink-plum);
+  }
+
+  .ticket-btn:disabled {
+    background: #DDD6CC;
+    color: #8E8288;
+    border-color: #7D7076;
+    box-shadow:
+      inset 0 0 0 2.5px #EAE4DC,
+      inset 0 0 0 4px rgba(125, 112, 118, 0.55),
+      2px 2px 0 #7D7076;
+    cursor: not-allowed;
+    opacity: 0.78;
+  }
+
+  .ticket-btn.berry {
+    background: var(--berry-rose);
+    color: #FFFDF9;
+    box-shadow:
+      inset 0 0 0 3px var(--ticket-cream),
+      inset 0 0 0 4.5px var(--ink-plum),
+      3px 4px 0 var(--ink-plum);
+  }
+
+  .ticket-btn.berry:hover:not(:disabled) {
+    background: var(--berry-bright);
+  }
+
+  .ticket-btn.active-toggle {
+    background: #FCE5EC;
+    box-shadow:
+      inset 0 0 0 2.5px #FFF7FA,
+      inset 0 0 0 4px var(--berry-rose),
+      3px 4px 0 var(--ink-plum);
+    color: var(--berry-rose);
+  }
+
+  /* 顶部悬浮 HUD */
+  .hud-top {
+    position: absolute;
+    top: 14px;
+    left: 16px;
+    right: 16px;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    pointer-events: none;
+    z-index: 10;
+    flex-wrap: wrap;
+  }
+
+  .hud-top > * {
+    pointer-events: auto;
+  }
+
+  .brand-cluster {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .brand-badge {
+    padding: 8px 16px;
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    transform: rotate(-1.6deg);
+  }
+
+  .brand-title {
+    font-size: 21px;
+    letter-spacing: 0.5px;
+    color: var(--ink-plum);
+  }
+
+  .brand-tag {
+    background: var(--berry-rose);
+    color: #FFF9F2;
+    font-size: 12px;
+    padding: 2px 8px;
+    border-radius: 5px;
+    border: 1.5px solid var(--ink-plum);
+    transform: rotate(2deg);
+  }
+
+  .mode-switcher {
+    display: flex;
+    gap: 8px;
+  }
+
+  .mode-btn {
+    padding: 8px 15px;
+    font-size: 16px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .right-cluster {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .poly-counter {
+    padding: 8px 13px;
+    font-size: 14px;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    transform: rotate(1.1deg);
+  }
+
+  .poly-counter b {
+    font-family: "Gochi Hand", "ZCOOL KuaiLe", cursive;
+    font-size: 17px;
+    color: var(--berry-rose);
+  }
+
+  .mini-tool-btn {
+    padding: 8px 12px;
+    font-size: 14px;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  /* 左侧图例小便签与右侧视角快捷贴纸 */
+  .side-legend {
+    position: absolute;
+    top: 78px;
+    left: 16px;
+    padding: 10px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    font-size: 13px;
+    transform: rotate(-1.1deg);
+    z-index: 9;
+    pointer-events: none;
+  }
+
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .sample-red {
+    width: 24px;
+    height: 0;
+    border-top: 3.5px dashed #E63B52;
+  }
+
+  .sample-blue {
+    width: 24px;
+    height: 3.5px;
+    background: repeating-linear-gradient(
+      90deg,
+      var(--sky-candy) 0px, var(--sky-candy) 7px,
+      transparent 7px, transparent 10px,
+      var(--sky-candy) 10px, var(--sky-candy) 13px,
+      transparent 13px, transparent 16px
+    );
+  }
+
+  .sample-paper {
+    width: 24px;
+    height: 13px;
+    border-radius: 4px;
+    border: 1.5px solid var(--ink-plum);
+    background: linear-gradient(130deg, #FFFDF5 48%, #8AC8F5 52%);
+  }
+
+  .sample-paper.rose-swatch {
+    background: linear-gradient(130deg, #DF3B63 48%, #FAD4E0 52%);
+  }
+
+  .work-switcher {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .work-btn {
+    padding: 8px 14px;
+    font-size: 17px;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+  }
+
+  .side-views {
+    position: absolute;
+    top: 78px;
+    right: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    z-index: 9;
+  }
+
+  .view-sticker {
+    padding: 7px 12px;
+    font-size: 14px;
+    text-align: left;
+  }
+
+  /* 底部悬浮手作票据指挥台与卡片坞 */
+  .hud-bottom {
+    position: absolute;
+    bottom: 14px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: min(940px, calc(100% - 24px));
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    z-index: 10;
+    pointer-events: none;
+  }
+
+  .hud-bottom > * {
+    pointer-events: auto;
+  }
+
+  /* 步骤指令票据条 */
+  .prompt-banner {
+    padding: 9px 18px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    max-width: 100%;
+    transform: rotate(-0.4deg);
+  }
+
+  .action-stamp {
+    padding: 3px 10px;
+    border-radius: 5px;
+    border: 2px solid var(--ink-plum);
+    color: #FFFDF9;
+    font-size: 13px;
+    letter-spacing: 0.5px;
+    box-shadow: 1.5px 2px 0 var(--ink-plum);
+  }
+
+  .action-stamp.valley   { background: #E63B52; }
+  .action-stamp.mountain { background: var(--sky-candy); }
+  .action-stamp.neutral  { background: var(--meadow-green); }
+  .action-stamp.tune     { background: var(--honey-amber); }
+
+  .prompt-words {
+    font-size: 20px;
+    color: var(--ink-plum);
+    letter-spacing: 0.4px;
+  }
+
+  .status-pill {
+    font-size: 12px;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: #E8F4D9;
+    border: 1.5px solid #5B8C2A;
+    color: #3D6616;
+  }
+
+  .status-pill.playing {
+    background: #FCE6EC;
+    border-color: var(--berry-rose);
+    color: var(--berry-rose);
+  }
+
+  /* 三大主操作按钮行 */
+  .main-action-row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+  }
+
+  .ctrl-btn {
+    height: 50px;
+    padding: 0 22px;
+    font-size: 18px;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+  }
+
+  .ctrl-btn.next-main {
+    height: 54px;
+    padding: 0 30px;
+    font-size: 20px;
+  }
+
+  /* 底部微倾斜步骤图鉴票据坞 (复刻 Sheepift 底部卡片坞) */
+  .cards-dock {
+    display: grid;
+    grid-template-columns: repeat(var(--dock-cols, 6), minmax(0, 1fr));
+    gap: 9px;
+    width: 100%;
+  }
+
+  .step-ticket {
+    position: relative;
+    background: var(--ticket-cream);
+    border: 2.5px solid var(--ink-plum);
+    border-radius: 7px;
+    padding: 7px 6px 24px;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    box-shadow:
+      inset 0 0 0 2px var(--ticket-light),
+      3px 4px 0 var(--ink-plum);
+    transition: transform 0.16s cubic-bezier(0.34, 1.56, 0.64, 1), background 0.15s;
+    font-family: inherit;
+    color: var(--ink-plum);
+  }
+
+  .step-ticket:hover {
+    transform: translateY(-5px) rotate(0deg) !important;
+    background: var(--ticket-light);
+  }
+
+  .step-ticket .dots-corner {
+    position: absolute;
+    top: 5px;
+    left: 7px;
+    font-size: 9px;
+    letter-spacing: 1px;
+    color: var(--ink-muted);
+  }
+
+  .step-ticket .step-icon-svg {
+    width: 34px;
+    height: 26px;
+    margin-top: 4px;
+  }
+
+  .step-ticket .step-caption {
+    font-size: 13px;
+    white-space: nowrap;
+  }
+
+  .step-ticket .bottom-strip {
+    position: absolute;
+    left: 4px;
+    right: 4px;
+    bottom: 4px;
+    height: 16px;
+    border-radius: 3px;
+    background: var(--ticket-groove);
+    color: var(--ink-plum);
+    font-size: 11px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .step-ticket.locked {
+    background: var(--slate-locked);
+    color: #6B6369;
+    border-color: #6E6268;
+    box-shadow: 2px 3px 0 #6E6268;
+  }
+
+  .step-ticket.locked .bottom-strip {
+    background: #B4ACB2;
+    color: #5E565C;
+  }
+
+  .step-ticket.done .bottom-strip {
+    background: var(--meadow-green);
+    color: #FFFDF9;
+  }
+
+  .step-ticket.current {
+    background: var(--ticket-light);
+    transform: translateY(-6px) rotate(0deg) !important;
+    box-shadow:
+      inset 0 0 0 2.5px #FFFDF8,
+      inset 0 0 0 4px var(--berry-rose),
+      4px 6px 0 var(--ink-plum);
+  }
+
+  .step-ticket.current .bottom-strip {
+    background: var(--berry-rose);
+    color: #FFFDF9;
+  }
+
+  /* 试飞姿态排障三张票据卡片坞 */
+  .faults-dock {
+    display: none;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    width: 100%;
+  }
+
+  .fault-ticket {
+    position: relative;
+    background: var(--ticket-cream);
+    border: 2.5px solid var(--ink-plum);
+    border-radius: 8px;
+    padding: 10px 12px 28px;
+    cursor: pointer;
+    text-align: left;
+    font-family: inherit;
+    color: var(--ink-plum);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    box-shadow:
+      inset 0 0 0 2.5px var(--ticket-light),
+      3px 4px 0 var(--ink-plum);
+    transition: transform 0.16s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  .fault-ticket:hover {
+    transform: translateY(-4px) rotate(0deg) !important;
+  }
+
+  .fault-ticket.selected {
+    background: var(--ticket-light);
+    transform: translateY(-5px) rotate(0deg) !important;
+    box-shadow:
+      inset 0 0 0 2.5px #FFFDF9,
+      inset 0 0 0 4.5px var(--berry-rose),
+      4px 6px 0 var(--ink-plum);
+  }
+
+  .fault-ticket .fault-svg {
+    width: 44px;
+    height: 36px;
+    flex-shrink: 0;
+  }
+
+  .fault-ticket .fault-name {
+    font-size: 16px;
+    line-height: 1.25;
+  }
+
+  .fault-ticket .fault-strip {
+    position: absolute;
+    left: 5px;
+    right: 5px;
+    bottom: 5px;
+    height: 18px;
+    border-radius: 4px;
+    background: var(--ticket-groove);
+    font-size: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--ink-plum);
+  }
+
+  .fault-ticket.selected .fault-strip {
+    background: var(--berry-rose);
+    color: #FFFDF9;
+  }
+
+  @media (max-width: 760px) {
+    .side-legend { display: none; }
+    .cards-dock { grid-template-columns: repeat(3, 1fr); }
+    .faults-dock { grid-template-columns: 1fr; }
+    .prompt-words { font-size: 17px; }
+    .ctrl-btn { height: 44px; padding: 0 14px; font-size: 15px; }
+    .ctrl-btn.next-main { height: 46px; padding: 0 20px; font-size: 17px; }
+  }
+</style>
+</head>
+<body>
+<div class="stage-root">
+  <canvas id="glCanvas"></canvas>
+  <div class="stage-vignette"></div>
+  <div class="particle-layer" id="particleLayer"></div>
+
+  <!-- 顶部手作票据栏 -->
+  <header class="hud-top">
+    <div class="brand-cluster">
+      <div class="work-switcher">
+        <button class="ticket-btn work-btn" id="btnWorkAirplane" type="button" style="transform: rotate(-1.4deg);">
+          <svg width="22" height="18" viewBox="0 0 28 24" fill="none">
+            <path d="M2 11L26 3L17 21L12 14L2 11Z" fill="#FFFDF7" stroke="#3A2A33" stroke-width="2.4" stroke-linejoin="round"/>
+            <path d="M26 3L12 14V20L15.5 16.5" fill="#3B9AE1" stroke="#3A2A33" stroke-width="2.2" stroke-linejoin="round"/>
+          </svg>
+          <span>经典纸飞机</span>
+        </button>
+
+        <button class="ticket-btn berry work-btn" id="btnWorkRose" type="button" style="transform: rotate(1.1deg);">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+            <circle cx="12" cy="12" r="9" fill="#FAD4E0" stroke="#3A2A33" stroke-width="2.2"/>
+            <path d="M12 6C15.5 6 18 8.8 17.5 12.2C17 15.6 14 17.8 10.8 17.2C8 16.6 6.8 13.8 7.6 11.2C8.4 8.8 11 8.4 12.8 9.8C14.2 10.9 13.8 13.2 12 13.5" stroke="#3A2A33" stroke-width="2.1" stroke-linecap="round"/>
+          </svg>
+          <span>立体玫瑰花</span>
+        </button>
+      </div>
+
+      <div class="mode-switcher" id="modeSwitcher">
+        <button class="ticket-btn berry mode-btn" id="tabFold" type="button" style="transform: rotate(-1deg);">
+          <span>分步折纸跟做</span>
+        </button>
+        <button class="ticket-btn mode-btn" id="tabTune" type="button" style="transform: rotate(1.2deg);">
+          <span>试飞姿态调校</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="right-cluster">
+      <div class="ticket-box poly-counter" title="当前折纸主体极简低模点面统计">
+        <span id="statModelLabel">玫瑰低模</span>
+        <b id="statVerts">36 点</b>
+        <span>·</span>
+        <b id="statTris">50 面</b>
+      </div>
+      <button class="ticket-btn mini-tool-btn" id="btnWireframe" type="button" style="transform: rotate(-1.2deg);">
+        <span>低模线框</span>
+      </button>
+      <button class="ticket-btn mini-tool-btn" id="btnExportObj" type="button" style="transform: rotate(1.4deg);">
+        <span>导出模型</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- 左侧折痕图例便签 -->
+  <aside class="ticket-box side-legend">
+    <div class="legend-item"><span class="sample-red"></span><span>红线：向内折叠</span></div>
+    <div class="legend-item"><span class="sample-blue"></span><span>蓝线：向外翻转</span></div>
+    <div class="legend-item"><span class="sample-paper rose-swatch" id="paperSwatchSample"></span><span id="paperSwatchText">丝绒红面 / 樱花粉背</span></div>
+  </aside>
+
+  <!-- 右侧视角快捷贴纸 -->
+  <aside class="side-views">
+    <button class="ticket-btn view-sticker" data-view="iso" type="button" style="transform: rotate(1.2deg);">标准立体视角</button>
+    <button class="ticket-btn view-sticker" data-view="belly" type="button" style="transform: rotate(-1.4deg);">背面穿插特写</button>
+    <button class="ticket-btn view-sticker" data-view="special" id="btnViewSpecial" type="button" style="transform: rotate(0.9deg);">俯视花心视角</button>
+  </aside>
+
+  <!-- 底部票据控制台与步骤卡片坞 -->
+  <footer class="hud-bottom">
+    <div class="ticket-box prompt-banner">
+      <span class="action-stamp valley" id="foldBadge">向内折叠</span>
+      <span class="prompt-words" id="promptText">左右前角沿红线向中轴线对折</span>
+      <span class="status-pill" id="orbitHint">● 已暂停 · 拖动可 360° 旋转看背面</span>
+    </div>
+
+    <div class="main-action-row" id="foldActionRow">
+      <button class="ticket-btn ctrl-btn" id="btnPrev" type="button" style="transform: rotate(-1.4deg);">◀ 上一步</button>
+      <button class="ticket-btn ctrl-btn" id="btnReplay" type="button" style="transform: rotate(0.8deg);">↻ 重播本步</button>
+      <button class="ticket-btn berry ctrl-btn next-main" id="btnNext" type="button" style="transform: rotate(-0.9deg);">下一步 ▶</button>
+    </div>
+
+    <div class="cards-dock" id="stepCardsDock"></div>
+
+    <div class="faults-dock" id="faultCardsDock">
+      <button class="fault-ticket selected" data-fault="stall" type="button" style="transform: rotate(-1.3deg);">
+        <svg class="fault-svg" viewBox="0 0 48 36" fill="none">
+          <path d="M4 26 C14 26, 18 6, 26 8 C34 10, 36 29, 44 31" stroke="#C9486A" stroke-width="3" stroke-linecap="round" stroke-dasharray="4 3"/>
+          <path d="M40 27 L45 31 L39 33" stroke="#3A2A33" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <div>
+          <div class="fault-name">出手后急速抬头随后下坠</div>
+        </div>
+        <div class="fault-strip">左右后缘下压 + 捏紧机头配重</div>
+      </button>
+
+      <button class="fault-ticket" data-fault="leftTurn" type="button" style="transform: rotate(0.9deg);">
+        <svg class="fault-svg" viewBox="0 0 48 36" fill="none">
+          <path d="M8 30 C12 16, 24 10, 42 12" stroke="#3B9AE1" stroke-width="3" stroke-linecap="round" stroke-dasharray="4 3"/>
+          <path d="M37 8 L43 12 L37 16" stroke="#3A2A33" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <div>
+          <div class="fault-name">持续向左转弯倾斜</div>
+        </div>
+        <div class="fault-strip">左翼后缘下弯 / 右翼后缘上翘</div>
+      </button>
+
+      <button class="fault-ticket" data-fault="shortGlide" type="button" style="transform: rotate(-1.1deg);">
+        <svg class="fault-svg" viewBox="0 0 48 36" fill="none">
+          <path d="M6 10 C18 12, 30 20, 43 30" stroke="#EB8C2D" stroke-width="3" stroke-linecap="round" stroke-dasharray="4 3"/>
+          <path d="M38 30 L44 30 L42 24" stroke="#3A2A33" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <div>
+          <div class="fault-name">滑行距离过短</div>
+        </div>
+        <div class="fault-strip">左右后缘上翘 2 毫米 + 主翼微抬</div>
+      </button>
+    </div>
+  </footer>
+</div>
+
+<script>
+"use strict";
+
+/* ==================== 三维向量与矩阵基础运算 ==================== */
+function add3(a, b) { return [a[0] + b[0], a[1] + b[1], a[2] + b[2]]; }
+function sub3(a, b) { return [a[0] - b[0], a[1] - b[1], a[2] - b[2]]; }
+function scale3(a, s) { return [a[0] * s, a[1] * s, a[2] * s]; }
+function dot3(a, b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; }
+function cross3(a, b) {
+  return [
+    a[1] * b[2] - a[2] * b[1],
+    a[2] * b[0] - a[0] * b[2],
+    a[0] * b[1] - a[1] * b[0]
+  ];
+}
+function len3(a) { return Math.hypot(a[0], a[1], a[2]); }
+function norm3(a) {
+  const l = Math.hypot(a[0], a[1], a[2]) || 1.0;
+  return [a[0] / l, a[1] / l, a[2] / l];
+}
+
+function rotateAroundAxis(pt, pivot, axis, angle) {
+  if (Math.abs(angle) < 1e-8) return [pt[0], pt[1], pt[2]];
+  const u = norm3(axis);
+  const v = sub3(pt, pivot);
+  const c = Math.cos(angle);
+  const s = Math.sin(angle);
+  const uxv = cross3(u, v);
+  const udv = dot3(u, v);
+  return [
+    pivot[0] + v[0] * c + uxv[0] * s + u[0] * udv * (1.0 - c),
+    pivot[1] + v[1] * c + uxv[1] * s + u[1] * udv * (1.0 - c),
+    pivot[2] + v[2] * c + uxv[2] * s + u[2] * udv * (1.0 - c)
+  ];
+}
+
+function mat4Perspective(fovRad, aspect, near, far) {
+  const f = 1.0 / Math.tan(fovRad * 0.5);
+  const nf = 1.0 / (near - far);
+  return new Float32Array([
+    f / aspect, 0, 0, 0,
+    0, f, 0, 0,
+    0, 0, (far + near) * nf, -1,
+    0, 0, (2 * far * near) * nf, 0
+  ]);
+}
+
+function mat4LookAt(eye, target, up) {
+  const zAxis = norm3(sub3(eye, target));
+  const xAxis = norm3(cross3(up, zAxis));
+  const yAxis = cross3(zAxis, xAxis);
+  return new Float32Array([
+    xAxis[0], yAxis[0], zAxis[0], 0,
+    xAxis[1], yAxis[1], zAxis[1], 0,
+    xAxis[2], yAxis[2], zAxis[2], 0,
+    -dot3(xAxis, eye), -dot3(yAxis, eye), -dot3(zAxis, eye), 1
+  ]);
+}
+
+function mat4Mul(a, b) {
+  const out = new Float32Array(16);
+  for (let col = 0; col < 4; col++) {
+    for (let row = 0; row < 4; row++) {
+      out[col * 4 + row] =
+        a[0 * 4 + row] * b[col * 4 + 0] +
+        a[1 * 4 + row] * b[col * 4 + 1] +
+        a[2 * 4 + row] * b[col * 4 + 2] +
+        a[3 * 4 + row] * b[col * 4 + 3];
+    }
+  }
+  return out;
+}
+
+/* ==================== 纸飞机极简折痕拓扑编译器 (34顶点 / 42三角面) ==================== */
+const DELTA = 0.0090;
+const WING_Y = 0.16;
+const WINGLET_X = 0.72;
+const ELEVON_Z = -1.18;
+const S8 = Math.sin(Math.PI / 8.0);
+const C8 = Math.cos(Math.PI / 8.0);
+
+const FOLD_OPERATIONS = {
+  step1_R:  { pivot: [0.0, DELTA * 0.5, 1.4],    axis: [-1.0, 0.0, 1.0],  maxAngle: Math.PI,     stepIndex: 1 },
+  step1_L:  { pivot: [0.0, DELTA * 0.5, 1.4],    axis: [-1.0, 0.0, -1.0], maxAngle: Math.PI,     stepIndex: 1 },
+  step2_R:  { pivot: [0.0, DELTA * 1.5, 1.4],    axis: [-S8, 0.0, C8],    maxAngle: Math.PI,     stepIndex: 2 },
+  step2_L:  { pivot: [0.0, DELTA * 1.5, 1.4],    axis: [-S8, 0.0, -C8],   maxAngle: Math.PI,     stepIndex: 2 },
+  step3_R:  { pivot: [3.5 * DELTA, 0.0, 0.0],    axis: [0.0, 0.0, 1.0],   maxAngle: Math.PI / 2, stepIndex: 3 },
+  step3_L:  { pivot: [-3.5 * DELTA, 0.0, 0.0],   axis: [0.0, 0.0, -1.0],  maxAngle: Math.PI / 2, stepIndex: 3 },
+  step4_R:  { pivot: [3.5 * DELTA, WING_Y, 0.0], axis: [0.0, 0.0, -1.0],  maxAngle: Math.PI / 2, stepIndex: 4 },
+  step4_L:  { pivot: [-3.5 * DELTA, WING_Y, 0.0],axis: [0.0, 0.0, 1.0],   maxAngle: Math.PI / 2, stepIndex: 4 },
+  step5_R:  { pivot: [WINGLET_X, WING_Y, 0.0],   axis: [0.0, 0.0, 1.0],   maxAngle: Math.PI / 2, stepIndex: 5 },
+  step5_L:  { pivot: [-WINGLET_X, WING_Y, 0.0],  axis: [0.0, 0.0, -1.0],  maxAngle: Math.PI / 2, stepIndex: 5 },
+  elevon_R: { pivot: [0.0, WING_Y, ELEVON_Z],    axis: [-1.0, 0.0, 0.0],  maxAngle: 0.0,         stepIndex: 6 },
+  elevon_L: { pivot: [0.0, WING_Y, ELEVON_Z],    axis: [-1.0, 0.0, 0.0],  maxAngle: 0.0,         stepIndex: 6 }
+};
+
+function clipPolygonByPlane(polyCurr, polyOrig, planePt, planeNorm) {
+  const eps = 1e-7;
+  const n = polyCurr.length;
+  const dists = polyCurr.map(p => dot3(sub3(p, planePt), planeNorm));
+  if (dists.every(d => d >= -eps)) return { pos: [[polyCurr, polyOrig]], neg: [] };
+  if (dists.every(d => d <= eps))  return { pos: [], neg: [[polyCurr, polyOrig]] };
+
+  const posC = [], posO = [], negC = [], negO = [];
+  for (let i = 0; i < n; i++) {
+    const j = (i + 1) % n;
+    const ci = polyCurr[i], cj = polyCurr[j];
+    const oi = polyOrig[i], oj = polyOrig[j];
+    const di = dists[i], dj = dists[j];
+
+    if (di >= -eps) { posC.push(ci); posO.push(oi); }
+    if (di <= eps)  { negC.push(ci); negO.push(oi); }
+
+    if ((di > eps && dj < -eps) || (di < -eps && dj > eps)) {
+      const t = di / (di - dj);
+      const ic = [ci[0] + t * (cj[0] - ci[0]), ci[1] + t * (cj[1] - ci[1]), ci[2] + t * (cj[2] - ci[2])];
+      const io = [oi[0] + t * (oj[0] - oi[0]), oi[1] + t * (oj[1] - oi[1]), oi[2] + t * (oj[2] - oi[2])];
+      posC.push(ic); posO.push(io);
+      negC.push(ic); negO.push(io);
+    }
+  }
+  return {
+    pos: posC.length >= 3 ? [[posC, posO]] : [],
+    neg: negC.length >= 3 ? [[negC, negO]] : []
+  };
+}
+
+function polygonArea3D(pts) {
+  if (pts.length < 3) return 0;
+  let acc = [0, 0, 0];
+  for (let i = 1; i < pts.length - 1; i++) {
+    acc = add3(acc, cross3(sub3(pts[i], pts[0]), sub3(pts[i + 1], pts[0])));
+  }
+  return 0.5 * len3(acc);
+}
+
+function compileMinimalOrigamiMesh() {
+  const leftRect = [
+    [-1.0, 0.0, -1.4],
+    [-1.0, 0.0,  1.4],
+    [ 0.0, 0.0,  1.4],
+    [ 0.0, 0.0, -1.4]
+  ];
+  const rightRect = [
+    [ 0.0, 0.0, -1.4],
+    [ 0.0, 0.0,  1.4],
+    [ 1.0, 0.0,  1.4],
+    [ 1.0, 0.0, -1.4]
+  ];
+  let panels = [
+    { curr: leftRect, orig: leftRect, ops: [] },
+    { curr: rightRect, orig: rightRect, ops: [] }
+  ];
+
+  function cutAndFold(opId, planePt, planeNorm, filterFn) {
+    const op = FOLD_OPERATIONS[opId];
+    const next = [];
+    for (const p of panels) {
+      if (!filterFn(p)) {
+        next.push(p);
+        continue;
+      }
+      const { pos, neg } = clipPolygonByPlane(p.curr, p.orig, planePt, planeNorm);
+      for (const [cPts, oPts] of pos) {
+        if (polygonArea3D(oPts) > 1e-6) {
+          const rotated = cPts.map(pt => rotateAroundAxis(pt, op.pivot, op.axis, op.maxAngle));
+          next.push({ curr: rotated, orig: oPts, ops: [...p.ops, opId] });
+        }
+      }
+      for (const [cPts, oPts] of neg) {
+        if (polygonArea3D(oPts) > 1e-6) {
+          next.push({ curr: cPts, orig: oPts, ops: [...p.ops] });
+        }
+      }
+    }
+    panels = next;
+  }
+
+  const origCentroidX = p => p.orig.reduce((s, v) => s + v[0], 0) / p.orig.length;
+
+  cutAndFold("step1_R", [0, 0, 1.4], norm3([1, 0, 1]), p => origCentroidX(p) > 0);
+  cutAndFold("step1_L", [0, 0, 1.4], norm3([-1, 0, 1]), p => origCentroidX(p) < 0);
+  cutAndFold("step2_R", [0, 0, 1.4], [C8, 0, S8], p => origCentroidX(p) > 0);
+  cutAndFold("step2_L", [0, 0, 1.4], [-C8, 0, S8], p => origCentroidX(p) < 0);
+  cutAndFold("step3_R", [0, 0, 0], [1, 0, 0], p => origCentroidX(p) > 0);
+  cutAndFold("step3_L", [0, 0, 0], [-1, 0, 0], p => origCentroidX(p) < 0);
+  cutAndFold("step4_R", [0, WING_Y, 0], [0, 1, 0], p => origCentroidX(p) > 0);
+  cutAndFold("step4_L", [0, WING_Y, 0], [0, 1, 0], p => origCentroidX(p) < 0);
+  cutAndFold("step5_R", [WINGLET_X, 0, 0], [1, 0, 0], p => origCentroidX(p) > 0);
+  cutAndFold("step5_L", [-WINGLET_X, 0, 0], [-1, 0, 0], p => origCentroidX(p) < 0);
+  cutAndFold("elevon_R", [0, 0, ELEVON_Z], [0, 0, -1], p => p.ops.length === 2 && p.ops[0] === "step3_R" && p.ops[1] === "step4_R");
+  cutAndFold("elevon_L", [0, 0, ELEVON_Z], [0, 0, -1], p => p.ops.length === 2 && p.ops[0] === "step3_L" && p.ops[1] === "step4_L");
+
+  const uniqueVerts = [];
+  function getUniqueVid(pt) {
+    for (let i = 0; i < uniqueVerts.length; i++) {
+      if (Math.abs(uniqueVerts[i][0] - pt[0]) < 1e-5 && Math.abs(uniqueVerts[i][2] - pt[2]) < 1e-5) {
+        return i;
+      }
+    }
+    uniqueVerts.push([pt[0], 0.0, pt[2]]);
+    return uniqueVerts.length - 1;
+  }
+
+  for (const p of panels) {
+    p.vids = p.orig.map(getUniqueVid);
+  }
+
+  let updated = true;
+  while (updated) {
+    updated = false;
+    for (const p of panels) {
+      for (let i = 0; i < p.vids.length; i++) {
+        const a = uniqueVerts[p.vids[i]];
+        const b = uniqueVerts[p.vids[(i + 1) % p.vids.length]];
+        const dx = b[0] - a[0], dz = b[2] - a[2];
+        const lenSq = dx * dx + dz * dz;
+        if (lenSq < 1e-10) continue;
+        for (let vid = 0; vid < uniqueVerts.length; vid++) {
+          if (p.vids.includes(vid)) continue;
+          const v = uniqueVerts[vid];
+          const avx = v[0] - a[0], avz = v[2] - a[2];
+          const cross = Math.abs(dx * avz - dz * avx);
+          const dot = dx * avx + dz * avz;
+          if (cross < 1e-5 * Math.sqrt(lenSq) && dot > 1e-5 && dot < lenSq - 1e-5) {
+            p.vids.splice(i + 1, 0, vid);
+            p.orig.splice(i + 1, 0, [v[0], 0.0, v[2]]);
+            updated = true;
+            break;
+          }
+        }
+        if (updated) break;
+      }
+    }
+  }
+
+  for (const p of panels) {
+    p.isElevonL = p.ops.includes("elevon_L");
+    p.isElevonR = p.ops.includes("elevon_R");
+    p.isNoseWeight = (p.ops.includes("step1_L") || p.ops.includes("step1_R") || p.ops.includes("step2_L") || p.ops.includes("step2_R")) && !p.ops.includes("step4_L") && !p.ops.includes("step4_R");
+    p.isMainWing = (p.ops.includes("step4_R") || p.ops.includes("step4_L")) && !p.ops.includes("step5_R") && !p.ops.includes("step5_L") && !p.isElevonL && !p.isElevonR;
+  }
+
+  const isOpsSubset = (sub, full) => sub.length < full.length && sub.every(op => full.includes(op));
+  const edgeOwners = new Map();
+  panels.forEach((p, pIdx) => {
+    for (let i = 0; i < p.vids.length; i++) {
+      const u = p.vids[i];
+      const v = p.vids[(i + 1) % p.vids.length];
+      const key = u < v ? `${u}_${v}` : `${v}_${u}`;
+      if (!edgeOwners.has(key)) edgeOwners.set(key, []);
+      edgeOwners.get(key).push({ pIdx, i0: i, i1: (i + 1) % p.vids.length });
+    }
+  });
+
+  const hinges = [];
+  const boundaryEdges = [];
+  const splitEdges = [];
+  for (const owners of edgeOwners.values()) {
+    if (owners.length === 1) {
+      const a = owners[0];
+      boundaryEdges.push({ pIdx: a.pIdx, i0: a.i0, i1: a.i1 });
+    } else if (owners.length === 2) {
+      const a = owners[0], b = owners[1];
+      const opsA = panels[a.pIdx].ops;
+      const opsB = panels[b.pIdx].ops;
+      const directHinge = isOpsSubset(opsA, opsB) || isOpsSubset(opsB, opsA);
+      const keelSpine = opsA.length === 1 && opsB.length === 1 &&
+        ((opsA[0] === "step3_L" && opsB[0] === "step3_R") || (opsA[0] === "step3_R" && opsB[0] === "step3_L"));
+      if (directHinge || keelSpine) {
+        hinges.push({ p1: a.pIdx, a0: a.i0, a1: a.i1, p2: b.pIdx, b0: b.i0, b1: b.i1 });
+      } else if (opsA.join(",") !== opsB.join(",")) {
+        splitEdges.push({ p1: a.pIdx, a0: a.i0, a1: a.i1, p2: b.pIdx, b0: b.i0, b1: b.i1 });
+      }
+    }
+  }
+
+  const panelTriangles = panels.reduce((sum, p) => sum + (p.vids.length - 2), 0);
+  return { panels, uniqueVerts, hinges, boundaryEdges, splitEdges, panelTriangles, operations: FOLD_OPERATIONS };
+}
+
+/* ==================== 螺旋立体折纸玫瑰低模编译器 (36顶点 / 50三角面) ==================== */
+function rotQuad90(pt, k) {
+  let x = pt[0], y = pt[1], z = pt[2];
+  for (let i = 0; i < (k % 4); i++) {
+    const nx = -z, nz = x;
+    x = nx; z = nz;
+  }
+  return [x, y, z];
+}
+
+function axisLiftHorizontal(moveDir) {
+  const m = norm3(moveDir);
+  return [-m[2], 0.0, m[0]];
+}
+
+function compileSpiralRoseMesh() {
+  const L = 1.15;
+  const rc = 0.08;
+  const r0 = 0.25;
+  const xLip = 0.84;
+  const wLip = 0.22;
+  const wTip = 0.16;
+  const wk = 0.62;
+  const R_DELTA = 0.0090;
+
+  const iSE = [rc, 0.0, -rc];
+  const iNE = [rc, 0.0,  rc];
+  const iNW = [-rc, 0.0, rc];
+  const iSW = [-rc, 0.0,-rc];
+
+  const cSE = [r0, 0.0, -r0];
+  const cNE = [r0, 0.0,  r0];
+
+  const mS = [xLip, 0.0, -wLip];
+  const mN = [xLip, 0.0,  wLip];
+  const tS = [L, 0.0, -wTip];
+  const tN = [L, 0.0,  wTip];
+
+  const wkE = [L, 0.0, wk];
+  const wkN = [wk, 0.0, L];
+  const qNE = [L, 0.0, L];
+
+  const nMS = rotQuad90(mS, 1);
+  const nTS = rotQuad90(tS, 1);
+
+  const budStay0   = [iSE, iNE, cNE];
+  const budCurl0   = [iSE, cNE, cSE];
+  const wallStay0  = [cSE, cNE, mN];
+  const wallSwirl0 = [cSE, mN,  mS];
+  const petalLip0  = [mS,  mN,  tN, tS];
+
+  const kiteBase0  = [cNE, nMS, mN];
+  const kiteMid0   = [mN,  nMS, nTS, tN];
+  const kiteLip0   = [tN,  nTS, wkN, wkE];
+  const kiteCor0   = [wkN, qNE, wkE];
+
+  const panels = [
+    { orig: [iSW, iNW, iNE, iSE], ops: [] }
+  ];
+  const operations = {};
+  const stepGuides = [[], [], [], [], [], [], []];
+
+  for (let k = 0; k < 4; k++) {
+    panels.push({ orig: budStay0.map(p => rotQuad90(p, k)),   ops: [] });
+    panels.push({ orig: budCurl0.map(p => rotQuad90(p, k)),   ops: [`rbud_${k}`] });
+
+    panels.push({ orig: wallStay0.map(p => rotQuad90(p, k)),  ops: [`r2_${k}`] });
+    panels.push({ orig: wallSwirl0.map(p => rotQuad90(p, k)), ops: [`r2_${k}`, `r3_${k}`] });
+    panels.push({ orig: petalLip0.map(p => rotQuad90(p, k)),  ops: [`r2_${k}`, `r3_${k}`, `r4_${k}`] });
+
+    panels.push({ orig: kiteBase0.map(p => rotQuad90(p, k)),  ops: [`r5_${k}`] });
+    panels.push({ orig: kiteMid0.map(p => rotQuad90(p, k)),   ops: [`r5_${k}`, `r6_${k}`] });
+    panels.push({ orig: kiteLip0.map(p => rotQuad90(p, k)),   ops: [`r5_${k}`, `r6_${k}`] });
+    panels.push({ orig: kiteCor0.map(p => rotQuad90(p, k)),   ops: [`r1_${k}`, `r5_${k}`, `r6_${k}`] });
+
+    // 第 1 步：四个外角向内对折 180 度
+    const p1A = rotQuad90(wkE, k);
+    const p1B = rotQuad90(wkN, k);
+    const piv1 = [p1A[0], R_DELTA * 0.6, p1A[2]];
+    const ax1 = norm3(sub3(p1B, p1A));
+    operations[`r1_${k}`] = { pivot: piv1, axis: ax1, maxAngle: Math.PI, stepIndex: 1 };
+    stepGuides[1].push({
+      type: "valley", scale: 0.80,
+      p0: [p1A[0], 0.014, p1A[2]], p1: [p1B[0], 0.014, p1B[2]],
+      samplePt: rotQuad90([1.02, 0.025, 1.02], k), opId: `r1_${k}`
+    });
+
+    // 第 2 步：沿端正中心方格四边向上立起 76 度，形成未旋转的四方花筒
+    const p2A = rotQuad90(cSE, k);
+    const p2B = rotQuad90(cNE, k);
+    const ax2 = norm3(sub3(p2B, p2A));
+    const ang2 = 76.0 * Math.PI / 180.0;
+    operations[`r2_${k}`] = { pivot: p2A, axis: ax2, maxAngle: ang2, stepIndex: 2 };
+    stepGuides[2].push({
+      type: "valley", scale: 0.82,
+      p0: [p2A[0], 0.015, p2A[2]], p1: [p2B[0], 0.015, p2B[2]],
+      samplePt: rotQuad90([0.74, 0.025, 0.0], k), opId: `r2_${k}`
+    });
+
+    // 第 3 步：四面直立花筒壁沿对角斜折痕顺时针向花心折入 64 度，动态盘旋生成四叶风车螺旋花芯
+    const mN2 = rotateAroundAxis(rotQuad90(mN, k), p2A, ax2, ang2);
+    const ax3 = norm3(sub3(mN2, p2A));
+    const ang3 = 64.0 * Math.PI / 180.0;
+    operations[`r3_${k}`] = { pivot: p2A, axis: ax3, maxAngle: ang3, stepIndex: 3 };
+
+    const pbA = rotQuad90(iSE, k);
+    const pbB = rotQuad90(cNE, k);
+    operations[`rbud_${k}`] = { pivot: pbA, axis: norm3(sub3(pbB, pbA)), maxAngle: 66.0 * Math.PI / 180.0, stepIndex: 3 };
+
+    const sample3 = rotateAroundAxis(rotQuad90([0.96, -0.02, -0.15], k), p2A, ax2, ang2);
+    stepGuides[3].push({
+      type: "valley", scale: 0.86,
+      p0: [p2A[0], 0.016, p2A[2]], p1: mN2,
+      samplePt: sample3, opId: `r3_${k}`
+    });
+    stepGuides[3].push({
+      type: "valley", scale: 0.68,
+      p0: [pbA[0], 0.014, pbA[2]], p1: [pbB[0], 0.014, pbB[2]],
+      samplePt: null, opId: null
+    });
+
+    // 第 4 步：在外瓣尚未遮挡视线时，螺旋花芯顶端的四片内花瓣沿蓝线向外大幅翻卷 -72 度
+    const mS3 = rotateAroundAxis(rotateAroundAxis(rotQuad90(mS, k), p2A, ax2, ang2), p2A, ax3, ang3);
+    const mN3 = mN2;
+    const ax4 = norm3(sub3(mN3, mS3));
+    const ang4 = -72.0 * Math.PI / 180.0;
+    operations[`r4_${k}`] = { pivot: mS3, axis: ax4, maxAngle: ang4, stepIndex: 4 };
+    const sample4 = rotateAroundAxis(rotateAroundAxis(rotQuad90([1.10, 0.02, 0.0], k), p2A, ax2, ang2), p2A, ax3, ang3);
+    stepGuides[4].push({
+      type: "mountain", scale: 0.82,
+      p0: mS3, p1: mN3,
+      samplePt: sample4, opId: `r4_${k}`
+    });
+
+    // 第 5 步：外圈四大片宽花瓣沿切向红线向上合拢 54 度环抱螺旋花芯
+    const piv5 = rotQuad90(cNE, k);
+    const dirKite = norm3(sub3(rotQuad90(qNE, k), piv5));
+    const ax5 = axisLiftHorizontal(dirKite);
+    const ang5 = 54.0 * Math.PI / 180.0;
+    operations[`r5_${k}`] = { pivot: piv5, axis: ax5, maxAngle: ang5, stepIndex: 5 };
+    const g5A = add3(piv5, scale3(ax5, -0.24));
+    const g5B = add3(piv5, scale3(ax5,  0.24));
+    stepGuides[5].push({
+      type: "valley", scale: 0.80,
+      p0: [g5A[0], 0.015, g5A[2]], p1: [g5B[0], 0.015, g5B[2]],
+      samplePt: rotQuad90([0.74, 0.03, 0.74], k), opId: `r5_${k}`
+    });
+
+    // 第 6 步：外圈四大片宽花瓣腰部沿蓝线向外翻卷 -34 度完全盛开
+    const p6A = rotateAroundAxis(rotQuad90(mN, k), piv5, ax5, ang5);
+    const p6B = rotateAroundAxis(rotQuad90(nMS, k), piv5, ax5, ang5);
+    const ax6 = norm3(sub3(p6B, p6A));
+    const ang6 = -34.0 * Math.PI / 180.0;
+    operations[`r6_${k}`] = { pivot: p6A, axis: ax6, maxAngle: ang6, stepIndex: 6 };
+    const sample6 = rotateAroundAxis(rotQuad90([0.82, 0.03, 0.82], k), piv5, ax5, ang5);
+    stepGuides[6].push({
+      type: "mountain", scale: 0.76,
+      p0: p6A, p1: p6B,
+      samplePt: sample6, opId: `r6_${k}`
+    });
+  }
+
+  const uniqueVerts = [];
+  function getUniqueVid(pt) {
+    for (let i = 0; i < uniqueVerts.length; i++) {
+      if (Math.abs(uniqueVerts[i][0] - pt[0]) < 1e-4 && Math.abs(uniqueVerts[i][2] - pt[2]) < 1e-4) {
+        return i;
+      }
+    }
+    uniqueVerts.push([pt[0], 0.0, pt[2]]);
+    return uniqueVerts.length - 1;
+  }
+
+  for (const p of panels) {
+    p.vids = p.orig.map(getUniqueVid);
+  }
+
+  // 计算满步变换后坐标，校验共享边是否位于真实折痕旋转轴上，区分无缝折痕与自由开口花瓣边
+  const finalPts = panels.map(panel =>
+    panel.orig.map(origPt => {
+      let pt = [origPt[0], origPt[1], origPt[2]];
+      for (const opId of panel.ops) {
+        const op = operations[opId];
+        pt = rotateAroundAxis(pt, op.pivot, op.axis, op.maxAngle);
+      }
+      return pt;
+    })
+  );
+
+  const isOpsSubset = (sub, full) => sub.length < full.length && sub.every(op => full.includes(op));
+  const edgeOwners = new Map();
+  panels.forEach((p, pIdx) => {
+    for (let i = 0; i < p.vids.length; i++) {
+      const u = p.vids[i];
+      const v = p.vids[(i + 1) % p.vids.length];
+      const key = u < v ? `${u}_${v}` : `${v}_${u}`;
+      if (!edgeOwners.has(key)) edgeOwners.set(key, []);
+      edgeOwners.get(key).push({ pIdx, i0: i, i1: (i + 1) % p.vids.length });
+    }
+  });
+
+  const hinges = [];
+  const boundaryEdges = [];
+  const splitEdges = [];
+  for (const owners of edgeOwners.values()) {
+    if (owners.length === 1) {
+      const a = owners[0];
+      boundaryEdges.push({ pIdx: a.pIdx, i0: a.i0, i1: a.i1 });
+    } else if (owners.length === 2) {
+      const a = owners[0], b = owners[1];
+      const opsA = panels[a.pIdx].ops;
+      const opsB = panels[b.pIdx].ops;
+      const dSame = len3(sub3(panels[a.pIdx].orig[a.i0], panels[b.pIdx].orig[b.i1])) < 1e-4;
+      const q0 = finalPts[b.pIdx][dSame ? b.i1 : b.i0];
+      const q1 = finalPts[b.pIdx][dSame ? b.i0 : b.i1];
+      const finalGap = Math.max(
+        len3(sub3(finalPts[a.pIdx][a.i0], q0)),
+        len3(sub3(finalPts[a.pIdx][a.i1], q1))
+      );
+      if ((isOpsSubset(opsA, opsB) || isOpsSubset(opsB, opsA)) && finalGap < 0.025) {
+        hinges.push({ p1: a.pIdx, a0: a.i0, a1: a.i1, p2: b.pIdx, b0: b.i0, b1: b.i1 });
+      } else if (opsA.join(",") !== opsB.join(",")) {
+        splitEdges.push({ p1: a.pIdx, a0: a.i0, a1: a.i1, p2: b.pIdx, b0: b.i0, b1: b.i1 });
+      }
+    }
+  }
+
+  const panelTriangles = panels.reduce((sum, p) => sum + (p.vids.length - 2), 0);
+  return { panels, uniqueVerts, hinges, boundaryEdges, splitEdges, panelTriangles, operations, stepGuides };
+}
+
+function buildRoseCalyxMesh() {
+  const verts = [];
+  const col = [0.34, 0.68, 0.25];
+  const nUp = [0.0, 1.0, 0.0];
+  for (let k = 0; k < 4; k++) {
+    const ang = k * Math.PI * 0.5 + 0.25;
+    const c = Math.cos(ang), s = Math.sin(ang);
+    const px = -s, pz = c;
+    const p0 = [c * 0.16, -0.008, s * 0.16];
+    const pL = [c * 0.48 + px * 0.19, 0.015, s * 0.48 + pz * 0.19];
+    const pR = [c * 0.48 - px * 0.19, 0.015, s * 0.48 - pz * 0.19];
+    const pTip = [c * 0.86, 0.085, s * 0.86];
+    for (const tri of [[p0, pL, pTip], [p0, pTip, pR]]) {
+      for (const p of tri) {
+        verts.push(p[0], p[1], p[2], nUp[0], nUp[1], nUp[2], col[0], col[1], col[2]);
+      }
+    }
+  }
+  return new Float32Array(verts);
+}
+
+const AIRPLANE_MESH = compileMinimalOrigamiMesh();
+const ROSE_MESH = compileSpiralRoseMesh();
+const ROSE_CALYX_DATA = buildRoseCalyxMesh();
+
+/* ==================== 微缩卡通牧场沙盘环境低模构建 ==================== */
+function buildCartoonPropsMesh() {
+  // 每个顶点: x, y, z, nx, ny, nz, r, g, b
+  const verts = [];
+
+  function pushPropTri(p0, p1, p2, n0, n1, n2, col) {
+    verts.push(
+      p0[0], p0[1], p0[2], n0[0], n0[1], n0[2], col[0], col[1], col[2],
+      p1[0], p1[1], p1[2], n1[0], n1[1], n1[2], col[0], col[1], col[2],
+      p2[0], p2[1], p2[2], n2[0], n2[1], n2[2], col[0], col[1], col[2]
+    );
+  }
+
+  // 圆润平滑法线低模球团（用于蓬松云朵、圆树冠、灌木与石头）
+  function addSmoothBlob(cx, cy, cz, rx, ry, rz, latSeg, lonSeg, col) {
+    for (let i = 0; i < latSeg; i++) {
+      const th0 = Math.PI * (i / latSeg);
+      const th1 = Math.PI * ((i + 1) / latSeg);
+      for (let j = 0; j < lonSeg; j++) {
+        const ph0 = 2 * Math.PI * (j / lonSeg);
+        const ph1 = 2 * Math.PI * ((j + 1) / lonSeg);
+
+        const spherePt = (th, ph) => {
+          const nx = Math.sin(th) * Math.cos(ph);
+          const ny = Math.cos(th);
+          const nz = Math.sin(th) * Math.sin(ph);
+          return {
+            p: [cx + nx * rx, cy + ny * ry, cz + nz * rz],
+            n: norm3([nx / rx, ny / ry, nz / rz])
+          };
+        };
+        const a = spherePt(th0, ph0);
+        const b = spherePt(th1, ph0);
+        const c = spherePt(th1, ph1);
+        const d = spherePt(th0, ph1);
+        pushPropTri(a.p, b.p, c.p, a.n, b.n, c.n, col);
+        pushPropTri(a.p, c.p, d.p, a.n, c.n, d.n, col);
+      }
+    }
+  }
+
+  // 圆润低模圆柱木桩与围栏横木
+  function addCylinder(p0, p1, radius, sides, col) {
+    const axis = sub3(p1, p0);
+    const up = Math.abs(axis[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0];
+    const u = norm3(cross3(axis, up));
+    const v = norm3(cross3(norm3(axis), u));
+
+    for (let i = 0; i < sides; i++) {
+      const a0 = (i / sides) * Math.PI * 2;
+      const a1 = ((i + 1) / sides) * Math.PI * 2;
+      const n0 = add3(scale3(u, Math.cos(a0)), scale3(v, Math.sin(a0)));
+      const n1 = add3(scale3(u, Math.cos(a1)), scale3(v, Math.sin(a1)));
+      const b0 = add3(p0, scale3(n0, radius));
+      const b1 = add3(p0, scale3(n1, radius));
+      const t0 = add3(p1, scale3(n0, radius));
+      const t1 = add3(p1, scale3(n1, radius));
+      pushPropTri(b0, b1, t1, n0, n1, n1, col);
+      pushPropTri(b0, t1, t0, n0, n1, n0, col);
+    }
+    const capN = norm3(axis);
+    for (let i = 0; i < sides; i++) {
+      const a0 = (i / sides) * Math.PI * 2;
+      const a1 = ((i + 1) / sides) * Math.PI * 2;
+      const t0 = add3(p1, scale3(add3(scale3(u, Math.cos(a0)), scale3(v, Math.sin(a0))), radius));
+      const t1 = add3(p1, scale3(add3(scale3(u, Math.cos(a1)), scale3(v, Math.sin(a1))), radius));
+      pushPropTri(p1, t0, t1, capN, capN, capN, col);
+    }
+  }
+
+  const floorY = -0.44;
+  const woodDark = [0.55, 0.36, 0.24];
+  const woodLight = [0.66, 0.45, 0.30];
+  const leafMain = [0.44, 0.69, 0.27];
+  const leafBright = [0.55, 0.78, 0.32];
+  const rockGrey = [0.62, 0.61, 0.64];
+  const poleWhite = [0.97, 0.95, 0.90];
+  const sockRed = [0.85, 0.31, 0.42];
+
+  // 后方一排微缩牧场小木栅栏
+  const fenceZ = -2.05;
+  for (let i = 0; i <= 5; i++) {
+    const fx = -1.65 + i * 0.66;
+    addCylinder([fx, floorY, fenceZ], [fx, floorY + 0.26, fenceZ], 0.036, 7, woodDark);
+    if (i < 5) {
+      const nx = fx + 0.66;
+      addCylinder([fx, floorY + 0.18, fenceZ], [nx, floorY + 0.18, fenceZ], 0.022, 6, woodLight);
+      addCylinder([fx, floorY + 0.09, fenceZ], [nx, floorY + 0.09, fenceZ], 0.022, 6, woodLight);
+    }
+  }
+
+  // 左侧短木栏杆
+  for (let i = 0; i <= 2; i++) {
+    const fz = -1.85 + i * 0.68;
+    addCylinder([-2.02, floorY, fz], [-2.02, floorY + 0.25, fz], 0.035, 7, woodDark);
+    if (i < 2) {
+      addCylinder([-2.02, floorY + 0.17, fz], [-2.02, floorY + 0.17, fz + 0.68], 0.021, 6, woodLight);
+      addCylinder([-2.02, floorY + 0.09, fz], [-2.02, floorY + 0.09, fz + 0.68], 0.021, 6, woodLight);
+    }
+  }
+
+  // 左后方与右后方蓬松卡通小树与青苔圆石
+  function addCuteTree(tx, tz, s) {
+    addCylinder([tx, floorY, tz], [tx, floorY + 0.28 * s, tz], 0.055 * s, 7, woodDark);
+    addSmoothBlob(tx, floorY + 0.42 * s, tz, 0.24 * s, 0.21 * s, 0.24 * s, 7, 10, leafMain);
+    addSmoothBlob(tx + 0.13 * s, floorY + 0.36 * s, tz + 0.08 * s, 0.16 * s, 0.15 * s, 0.16 * s, 6, 9, leafBright);
+    addSmoothBlob(tx - 0.12 * s, floorY + 0.35 * s, tz - 0.06 * s, 0.15 * s, 0.14 * s, 0.15 * s, 6, 9, leafBright);
+  }
+  addCuteTree(-1.85, -1.92, 1.15);
+  addCuteTree(1.88, -1.82, 0.95);
+  addCuteTree(2.05, 1.35, 0.80);
+
+  // 圆石与草丛球
+  addSmoothBlob(-1.82, floorY + 0.07, 1.52, 0.22, 0.13, 0.18, 6, 9, rockGrey);
+  addSmoothBlob(-1.80, floorY + 0.15, 1.50, 0.17, 0.09, 0.14, 5, 8, leafBright);
+  addSmoothBlob(1.82, floorY + 0.06, 1.65, 0.16, 0.10, 0.15, 5, 8, rockGrey);
+
+  // 右后方可爱试飞小风向袋立柱
+  addCylinder([1.86, floorY, -0.95], [1.86, floorY + 0.54, -0.95], 0.026, 7, poleWhite);
+  addCylinder([1.86, floorY + 0.50, -0.95], [2.04, floorY + 0.47, -0.90], 0.058, 8, sockRed);
+  addCylinder([2.04, floorY + 0.47, -0.90], [2.16, floorY + 0.45, -0.87], 0.042, 8, poleWhite);
+  addCylinder([2.16, floorY + 0.45, -0.87], [2.26, floorY + 0.43, -0.84], 0.028, 8, sockRed);
+
+  return new Float32Array(verts);
+}
+
+// 空中轻柔飘浮的蓬松薰衣草白 3D 云团
+function buildFluffyCloudMesh() {
+  const verts = [];
+  function pushTri(p0, p1, p2, n0, n1, n2) {
+    const col = [0.965, 0.950, 0.995];
+    verts.push(
+      p0[0], p0[1], p0[2], n0[0], n0[1], n0[2], col[0], col[1], col[2],
+      p1[0], p1[1], p1[2], n1[0], n1[1], n1[2], col[0], col[1], col[2],
+      p2[0], p2[1], p2[2], n2[0], n2[1], n2[2], col[0], col[1], col[2]
+    );
+  }
+  function puff(cx, cy, cz, r) {
+    const lat = 6, lon = 9;
+    for (let i = 0; i < lat; i++) {
+      const th0 = Math.PI * (i / lat), th1 = Math.PI * ((i + 1) / lat);
+      for (let j = 0; j < lon; j++) {
+        const ph0 = 2 * Math.PI * (j / lon), ph1 = 2 * Math.PI * ((j + 1) / lon);
+        const sp = (th, ph) => {
+          const n = [Math.sin(th) * Math.cos(ph), Math.cos(th), Math.sin(th) * Math.sin(ph)];
+          return { p: [cx + n[0] * r, cy + n[1] * r * 0.82, cz + n[2] * r], n };
+        };
+        const a = sp(th0, ph0), b = sp(th1, ph0), c = sp(th1, ph1), d = sp(th0, ph1);
+        pushTri(a.p, b.p, c.p, a.n, b.n, c.n);
+        pushTri(a.p, c.p, d.p, a.n, c.n, d.n);
+      }
+    }
+  }
+  puff(0.0, 0.0, 0.0, 0.22);
+  puff(0.17, -0.03, 0.04, 0.16);
+  puff(-0.17, -0.04, -0.02, 0.15);
+  puff(0.06, 0.07, -0.08, 0.14);
+  return new Float32Array(verts);
+}
+
+const STATIC_PROPS_DATA = buildCartoonPropsMesh();
+const SINGLE_CLOUD_DATA = buildFluffyCloudMesh();
+
+/* ==================== 步骤配置、手绘卡片图标与排障规则 ==================== */
+const AIRPLANE_STEP1_GUIDES = [
+  { type: "centerRef", p0: [0.0, 0.011, 1.38], p1: [0.0, 0.011, -1.38] },
+  { type: "valley", p0: [0.02, 0.012, 1.38], p1: [0.98, 0.012, 0.42], samplePt: [0.80, 0.03, 1.18], opId: "step1_R" },
+  { type: "valley", p0: [-0.02, 0.012, 1.38], p1: [-0.98, 0.012, 0.42], samplePt: [-0.80, 0.03, 1.18], opId: "step1_L" }
+];
+
+const STEPS_CONFIG = [
+  {
+    label: "原纸",
+    sub: "第一步预备",
+    badgeText: "折线预备",
+    badgeType: "valley",
+    tilt: -1.5,
+    svg: `<svg class="step-icon-svg" viewBox="0 0 36 26" fill="none"><rect x="7" y="3" width="22" height="20" rx="2" fill="#FFFDF7" stroke="#3A2A33" stroke-width="2"/><line x1="18" y1="4" x2="18" y2="22" stroke="#9E8C94" stroke-width="1.3" stroke-dasharray="2 2"/><line x1="18" y1="3" x2="29" y2="13" stroke="#E63B52" stroke-width="1.8" stroke-dasharray="2.5 1.8"/><line x1="18" y1="3" x2="7" y2="13" stroke="#E63B52" stroke-width="1.8" stroke-dasharray="2.5 1.8"/></svg>`,
+    prompt: "平铺原纸：准备沿左右两条红线将前角折向中轴线",
+    cam: { yaw: 0.22, pitch: 0.90, dist: 4.35, target: [0, 0.0, 0.05] },
+    guides: AIRPLANE_STEP1_GUIDES
+  },
+  {
+    label: "第 1 步",
+    sub: "折双前角",
+    badgeText: "向内折叠",
+    badgeType: "valley",
+    tilt: 1.1,
+    svg: `<svg class="step-icon-svg" viewBox="0 0 36 26" fill="none"><path d="M8 23V11L18 3L28 11V23H8Z" fill="#FFFDF7" stroke="#3A2A33" stroke-width="2" stroke-linejoin="round"/><path d="M8 11L18 11V3L8 11ZM28 11L18 11V3L28 11Z" fill="#8AC8F5" stroke="#3A2A33" stroke-width="1.6" stroke-linejoin="round"/></svg>`,
+    prompt: "左右前角沿红线向中轴线对折",
+    cam: { yaw: 0.30, pitch: 0.80, dist: 4.15, target: [0, 0.02, 0.12] },
+    guides: AIRPLANE_STEP1_GUIDES
+  },
+  {
+    label: "第 2 步",
+    sub: "二次收尖",
+    badgeText: "向内折叠",
+    badgeType: "valley",
+    tilt: -1.2,
+    svg: `<svg class="step-icon-svg" viewBox="0 0 36 26" fill="none"><path d="M9 23L18 3L27 23H9Z" fill="#8AC8F5" stroke="#3A2A33" stroke-width="2" stroke-linejoin="round"/><line x1="18" y1="3" x2="18" y2="23" stroke="#3A2A33" stroke-width="1.6"/></svg>`,
+    prompt: "左右斜边沿红线再次向中线对折",
+    cam: { yaw: 0.35, pitch: 0.76, dist: 4.05, target: [0, 0.04, 0.06] },
+    guides: [
+      { type: "centerRef", p0: [0.0, 0.020, 1.35], p1: [0.0, 0.020, -1.38] },
+      { type: "valley", p0: [0.015, 0.022, 1.35], p1: [0.98, 0.022, 1.4 - 0.98 * (Math.SQRT2 + 1)], samplePt: [0.64, 0.035, 0.46], opId: "step2_R" },
+      { type: "valley", p0: [-0.015, 0.022, 1.35], p1: [-0.98, 0.022, 1.4 - 0.98 * (Math.SQRT2 + 1)], samplePt: [-0.64, 0.035, 0.46], opId: "step2_L" }
+    ]
+  },
+  {
+    label: "第 3 步",
+    sub: "中轴合拢",
+    badgeText: "向内折叠",
+    badgeType: "valley",
+    tilt: 1.4,
+    svg: `<svg class="step-icon-svg" viewBox="0 0 36 26" fill="none"><path d="M6 20L30 12L10 6L6 20Z" fill="#FFFDF7" stroke="#3A2A33" stroke-width="2" stroke-linejoin="round"/></svg>`,
+    prompt: "沿中轴红线将左右两半向上合拢",
+    cam: { yaw: 0.64, pitch: 0.54, dist: 3.95, target: [0, 0.16, 0.0] },
+    guides: [
+      { type: "valley", p0: [0.0, 0.034, 1.34], p1: [0.0, 0.034, -1.38], samplePt: [0.56, 0.04, -0.35], opId: "step3_R" },
+      { type: "valley", p0: null, p1: null, samplePt: [-0.56, 0.04, -0.35], opId: "step3_L" }
+    ]
+  },
+  {
+    label: "第 4 步",
+    sub: "向外翻翼",
+    badgeText: "向外翻转",
+    badgeType: "mountain",
+    tilt: -0.9,
+    svg: `<svg class="step-icon-svg" viewBox="0 0 36 26" fill="none"><path d="M4 15L32 8L18 21L4 15Z" fill="#FFFDF7" stroke="#3A2A33" stroke-width="2" stroke-linejoin="round"/><path d="M14 13L32 8L18 17" fill="#8AC8F5" stroke="#3A2A33" stroke-width="1.6"/></svg>`,
+    prompt: "左右两侧主翼沿蓝线向外翻平",
+    cam: { yaw: 0.70, pitch: 0.48, dist: 3.90, target: [0, 0.14, -0.04] },
+    guides: [
+      { type: "mountain", p0: [0.028, WING_Y, 0.92], p1: [0.028, WING_Y, -1.38], samplePt: [0.04, 0.64, -0.45], opId: "step4_R" },
+      { type: "mountain", p0: [-0.028, WING_Y, 0.92], p1: [-0.028, WING_Y, -1.38], samplePt: [-0.04, 0.64, -0.45], opId: "step4_L" }
+    ]
+  },
+  {
+    label: "第 5 步",
+    sub: "立起小翼",
+    badgeText: "向内折叠",
+    badgeType: "valley",
+    tilt: 1.3,
+    svg: `<svg class="step-icon-svg" viewBox="0 0 36 26" fill="none"><path d="M5 16L31 9L19 21L5 16Z" fill="#FFFDF7" stroke="#3A2A33" stroke-width="2" stroke-linejoin="round"/><path d="M5 16L8 10L16 12" fill="#C9486A" stroke="#3A2A33" stroke-width="1.8" stroke-linejoin="round"/></svg>`,
+    prompt: "左右翼尖沿红线向上折起稳定小翼",
+    cam: { yaw: 0.62, pitch: 0.45, dist: 3.85, target: [0, 0.12, -0.06] },
+    guides: [
+      { type: "valley", p0: [WINGLET_X, WING_Y + 0.01, -0.36], p1: [WINGLET_X, WING_Y + 0.01, -1.38], samplePt: [0.95, WING_Y + 0.02, -0.90], opId: "step5_R" },
+      { type: "valley", p0: [-WINGLET_X, WING_Y + 0.01, -0.36], p1: [-WINGLET_X, WING_Y + 0.01, -1.38], samplePt: [-0.95, WING_Y + 0.02, -0.90], opId: "step5_L" }
+    ]
+  }
+];
+
+const ROSE_STEPS_CONFIG = [
+  {
+    label: "原纸",
+    sub: "第一步预备",
+    badgeText: "折线预备",
+    badgeType: "valley",
+    tilt: -1.4,
+    svg: `<svg class="step-icon-svg" viewBox="0 0 36 26" fill="none"><rect x="8" y="3" width="20" height="20" rx="2" fill="#E33E66" stroke="#3A2A33" stroke-width="2"/><line x1="13" y1="3" x2="8" y2="8" stroke="#FFFDF7" stroke-width="1.6" stroke-dasharray="2 1.5"/><line x1="23" y1="3" x2="28" y2="8" stroke="#FFFDF7" stroke-width="1.6" stroke-dasharray="2 1.5"/></svg>`,
+    prompt: "平铺正方形原纸：准备沿四角红线将四个外角向内对折",
+    cam: { yaw: 0.25, pitch: 0.96, dist: 4.30, target: [0, 0.0, 0.0] },
+    guides: ROSE_MESH.stepGuides[1]
+  },
+  {
+    label: "第 1 步",
+    sub: "折四角尖",
+    badgeText: "向内折叠",
+    badgeType: "valley",
+    tilt: 1.1,
+    svg: `<svg class="step-icon-svg" viewBox="0 0 36 26" fill="none"><polygon points="12,3 24,3 28,7 28,19 24,23 12,23 8,19 8,7" fill="#E33E66" stroke="#3A2A33" stroke-width="2"/><polygon points="12,3 8,7 12,7" fill="#FAD4E0" stroke="#3A2A33" stroke-width="1.3"/><polygon points="24,3 28,7 24,7" fill="#FAD4E0" stroke="#3A2A33" stroke-width="1.3"/></svg>`,
+    prompt: "四个外角沿红线向内对折，收出八边形花瓣轮廓",
+    cam: { yaw: 0.36, pitch: 0.86, dist: 4.10, target: [0, 0.02, 0.0] },
+    guides: ROSE_MESH.stepGuides[1]
+  },
+  {
+    label: "第 2 步",
+    sub: "立四方筒",
+    badgeText: "向内折叠",
+    badgeType: "valley",
+    tilt: -1.1,
+    svg: `<svg class="step-icon-svg" viewBox="0 0 36 26" fill="none"><rect x="13" y="8" width="10" height="10" fill="#FAD4E0" stroke="#3A2A33" stroke-width="2"/><path d="M13 8L10 4H26L23 8M23 18L26 22H10L13 18" stroke="#E33E66" stroke-width="1.8" stroke-linejoin="round"/></svg>`,
+    prompt: "沿中心正方格四条红线向上折起，立出端正的四方花筒",
+    cam: { yaw: 0.48, pitch: 0.72, dist: 3.75, target: [0, 0.22, 0.0] },
+    guides: ROSE_MESH.stepGuides[2]
+  },
+  {
+    label: "第 3 步",
+    sub: "扭出螺旋",
+    badgeText: "顺时针扭折",
+    badgeType: "valley",
+    tilt: 1.3,
+    svg: `<svg class="step-icon-svg" viewBox="0 0 36 26" fill="none"><rect x="12" y="7" width="12" height="12" rx="1.5" fill="#FAD4E0" stroke="#3A2A33" stroke-width="1.8"/><path d="M12 7L18 13M24 7L18 13M24 19L18 13M12 19L18 13" stroke="#E33E66" stroke-width="1.6"/><path d="M16 9C20 8 22 11 20 15" stroke="#C9486A" stroke-width="2.2" stroke-linecap="round"/></svg>`,
+    prompt: "四面筒壁沿斜向红线顺时针向内折入，交错盘旋成风车螺旋花芯",
+    cam: { yaw: 0.54, pitch: 0.98, dist: 3.16, target: [0, 0.34, 0.0] },
+    guides: ROSE_MESH.stepGuides[3]
+  },
+  {
+    label: "第 4 步",
+    sub: "翻卷芯瓣",
+    badgeText: "向外翻转",
+    badgeType: "mountain",
+    tilt: -0.9,
+    svg: `<svg class="step-icon-svg" viewBox="0 0 36 26" fill="none"><circle cx="18" cy="13" r="6" fill="#FAD4E0" stroke="#3A2A33" stroke-width="1.8"/><path d="M18 4L21 8H15L18 4ZM27 13L23 16V10L27 13ZM18 22L15 18H21L18 22ZM9 13L13 10V16L9 13Z" fill="#E33E66" stroke="#3A2A33" stroke-width="1.3" stroke-linejoin="round"/></svg>`,
+    prompt: "螺旋花芯顶端的四片内花瓣沿蓝线向外翻卷，绽放内层玫瑰花芯",
+    cam: { yaw: 0.62, pitch: 0.74, dist: 3.12, target: [0, 0.36, 0.0] },
+    guides: ROSE_MESH.stepGuides[4]
+  },
+  {
+    label: "第 5 步",
+    sub: "合拢外冠",
+    badgeText: "向内折叠",
+    badgeType: "valley",
+    tilt: 1.2,
+    svg: `<svg class="step-icon-svg" viewBox="0 0 36 26" fill="none"><path d="M8 11L13 21H23L28 11L18 6L8 11Z" fill="#FAD4E0" stroke="#3A2A33" stroke-width="2" stroke-linejoin="round"/><circle cx="18" cy="12" r="4" fill="#E33E66" stroke="#3A2A33" stroke-width="1.6"/></svg>`,
+    prompt: "外圈四大片宽花瓣沿红线向上合拢，环抱内层螺旋花芯",
+    cam: { yaw: 0.58, pitch: 0.64, dist: 3.65, target: [0, 0.28, 0.0] },
+    guides: ROSE_MESH.stepGuides[5]
+  },
+  {
+    label: "第 6 步",
+    sub: "盛开玫瑰",
+    badgeText: "向外翻转",
+    badgeType: "mountain",
+    tilt: -1.1,
+    svg: `<svg class="step-icon-svg" viewBox="0 0 36 26" fill="none"><circle cx="18" cy="13" r="9" fill="#E33E66" stroke="#3A2A33" stroke-width="2"/><path d="M18 8C21 8 23 10.5 22 13.5C21 16 18 17.5 15.5 16.5C13.5 15.5 13 13 14.5 11.2C16 9.5 18.5 10 19.2 11.8" stroke="#FFFDF7" stroke-width="1.8" stroke-linecap="round"/></svg>`,
+    prompt: "外圈大花瓣腰部沿蓝线向外翻卷，双层螺旋玫瑰完全盛开",
+    cam: { yaw: 0.52, pitch: 0.68, dist: 3.74, target: [0, 0.28, 0.0] },
+    guides: ROSE_MESH.stepGuides[6]
+  }
+];
+
+const WORKS_REGISTRY = {
+  airplane: {
+    id: "airplane",
+    filePrefix: "paper_airplane_lowpoly",
+    label: "飞机低模",
+    mesh: AIRPLANE_MESH,
+    steps: STEPS_CONFIG,
+    hasTuning: true,
+    swatchText: "彩绘正面 / 波点背面",
+    specialViewLabel: "机翼后缘视角",
+    isoCam:     { yaw: 0.62, pitch: 0.46, dist: 3.85, target: [0, 0.12, -0.05] },
+    bellyCam:   { yaw: 0.35, pitch: -0.78, dist: 3.35, target: [0, 0.04, 0.04] },
+    specialCam: { yaw: 2.68, pitch: 0.38, dist: 3.25, target: [0, 0.14, -0.45] }
+  },
+  rose: {
+    id: "rose",
+    filePrefix: "origami_rose_lowpoly",
+    label: "玫瑰低模",
+    mesh: ROSE_MESH,
+    steps: ROSE_STEPS_CONFIG,
+    hasTuning: false,
+    swatchText: "丝绒红面 / 珊瑚粉背",
+    specialViewLabel: "俯视花心视角",
+    isoCam:     { yaw: 0.52, pitch: 0.68, dist: 3.74, target: [0, 0.28, 0.0] },
+    bellyCam:   { yaw: 0.40, pitch: -0.82, dist: 3.45, target: [0, 0.16, 0.0] },
+    specialCam: { yaw: 0.42, pitch: 1.26, dist: 4.80, target: [0, 0.28, 0.0] }
+  }
+};
+
+const FAULT_RULES = {
+  stall: {
+    prompt: "将左右机翼后缘同步向下微压 2 毫米，并捏紧机头多层配重",
+    elevonL: -0.30,
+    elevonR: -0.30,
+    dihedral: 0.0,
+    cam: { yaw: 2.48, pitch: 0.42, dist: 3.05, target: [0, 0.12, -0.30] },
+    highlightTest: p => p.isElevonL || p.isElevonR || p.isNoseWeight
+  },
+  leftTurn: {
+    prompt: "左翼后缘向下微弯 2 毫米增加升力，右翼后缘向上微翘平衡机身",
+    elevonL: -0.34,
+    elevonR: 0.34,
+    dihedral: 0.0,
+    cam: { yaw: 2.75, pitch: 0.40, dist: 2.90, target: [0, 0.14, -0.60] },
+    highlightTest: p => p.isElevonL || p.isElevonR
+  },
+  shortGlide: {
+    prompt: "将左右机翼后缘同步向上微翘 2 毫米，两侧主翼微抬成浅 V 字角",
+    elevonL: 0.34,
+    elevonR: 0.34,
+    dihedral: 0.14,
+    cam: { yaw: 2.60, pitch: 0.38, dist: 3.00, target: [0, 0.15, -0.45] },
+    highlightTest: p => p.isElevonL || p.isElevonR || p.isMainWing
+  }
+};
+
+/* ==================== 应用状态与连续双向动画队列 ==================== */
+const state = {
+  workId: "airplane",
+  mode: "fold",
+  currentStep: 0,
+  stepValues: [0, 0, 0, 0, 0, 0, 0],
+  animQueue: [],
+  activeAnim: null,
+  wireframe: false,
+  selectedFault: "stall",
+  tuneWaveTime: 0.0,
+  camYaw: 0.22,
+  camPitch: 0.90,
+  camDist: 4.35,
+  camTarget: [0, 0.0, 0.05],
+  goalYaw: 0.22,
+  goalPitch: 0.90,
+  goalDist: 4.35,
+  goalTarget: [0, 0.0, 0.05],
+  userDragging: false
+};
+
+function getActiveWork() {
+  return WORKS_REGISTRY[state.workId];
+}
+
+function spawnCuteNotes() {
+  const layer = document.getElementById("particleLayer");
+  const symbols = ["♪", "✦", "★"];
+  const colors = ["#FFD54F", "#FF8FA3", "#8CE063"];
+  for (let i = 0; i < 3; i++) {
+    const el = document.createElement("span");
+    el.className = "pop-note";
+    el.textContent = symbols[i % symbols.length];
+    el.style.color = colors[i % colors.length];
+    el.style.left = `${44 + (i - 1) * 8 + (Math.random() * 4 - 2)}%`;
+    el.style.top = `${36 + (Math.random() * 8 - 4)}%`;
+    el.style.animationDelay = `${i * 0.09}s`;
+    layer.appendChild(el);
+    setTimeout(() => el.remove(), 1400);
+  }
+}
+
+/* ==================== 面板刚体折叠变换 ==================== */
+function computeTransformedPanels(work, stepProgressArr, tuneParams, floatY) {
+  const opsMap = work.mesh.operations;
+  return work.mesh.panels.map(panel => {
+    const pts = panel.orig.map(origPt => {
+      let pt = [origPt[0], origPt[1], origPt[2]];
+      for (const opId of panel.ops) {
+        if (opId === "elevon_R" || opId === "elevon_L") continue;
+        const op = opsMap[opId];
+        const prog = stepProgressArr[op.stepIndex];
+        if (prog > 0) {
+          pt = rotateAroundAxis(pt, op.pivot, op.axis, op.maxAngle * prog);
+        }
+      }
+      if (tuneParams && work.id === "airplane") {
+        if (panel.isElevonR && Math.abs(tuneParams.elevonR) > 1e-5) {
+          pt = rotateAroundAxis(pt, opsMap.elevon_R.pivot, opsMap.elevon_R.axis, tuneParams.elevonR);
+        }
+        if (panel.isElevonL && Math.abs(tuneParams.elevonL) > 1e-5) {
+          pt = rotateAroundAxis(pt, opsMap.elevon_L.pivot, opsMap.elevon_L.axis, tuneParams.elevonL);
+        }
+        if (Math.abs(tuneParams.dihedral) > 1e-5) {
+          if (panel.ops.includes("step4_R")) {
+            pt = rotateAroundAxis(pt, opsMap.step4_R.pivot, [0, 0, 1], tuneParams.dihedral);
+          } else if (panel.ops.includes("step4_L")) {
+            pt = rotateAroundAxis(pt, opsMap.step4_L.pivot, [0, 0, -1], tuneParams.dihedral);
+          }
+        }
+      }
+      pt[1] += floatY;
+      return pt;
+    });
+
+    const e1 = sub3(pts[1], pts[0]);
+    const e2 = sub3(pts[2], pts[0]);
+    const normal = norm3(cross3(e1, e2));
+    return { pts, normal, panel };
+  });
+}
+
+/* ==================== WebGL2 卡通微缩沙盘着色器系统 ==================== */
+const canvas = document.getElementById("glCanvas");
+const gl = canvas.getContext("webgl2", { antialias: true, alpha: false });
+if (!gl) {
+  throw new Error("当前浏览器不支持 WebGL2");
+}
+
+function compileShader(type, src) {
+  const sh = gl.createShader(type);
+  gl.shaderSource(sh, src);
+  gl.compileShader(sh);
+  if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) {
+    const log = gl.getShaderInfoLog(sh);
+    gl.deleteShader(sh);
+    throw new Error("Shader 编译失败: " + log);
+  }
+  return sh;
+}
+
+function createProgram(vsSrc, fsSrc) {
+  const prog = gl.createProgram();
+  gl.attachShader(prog, compileShader(gl.VERTEX_SHADER, vsSrc));
+  gl.attachShader(prog, compileShader(gl.FRAGMENT_SHADER, fsSrc));
+  gl.linkProgram(prog);
+  if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) {
+    throw new Error("Program 链接失败: " + gl.getProgramInfoLog(prog));
+  }
+  return prog;
+}
+
+// 1. 牧场草坪微缩浮岛着色器（水彩喷溅泥土软边 + 嫩绿草丛 + 小野花 + 动态飘移云影）
+const MEADOW_VS = `#version 300 es
+layout(location = 0) in vec3 aPos;
+uniform mat4 uViewProj;
+out vec3 vWorldPos;
+void main() {
+  vWorldPos = aPos;
+  gl_Position = uViewProj * vec4(aPos, 1.0);
+}
+`;
+
+const MEADOW_FS = `#version 300 es
+precision highp float;
+in vec3 vWorldPos;
+uniform float uTime;
+uniform float uStageAlpha;
+out vec4 fragColor;
+
+float hash21(vec2 p) {
+  p = fract(p * vec2(234.34, 435.345));
+  p += dot(p, p + 34.23);
+  return fract(p.x * p.y);
+}
+
+float valueNoise(vec2 p) {
+  vec2 i = floor(p);
+  vec2 f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  float a = hash21(i);
+  float b = hash21(i + vec2(1.0, 0.0));
+  float c = hash21(i + vec2(0.0, 1.0));
+  float d = hash21(i + vec2(1.0, 1.0));
+  return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+}
+
+void main() {
+  vec2 xz = vWorldPos.xz;
+  // 圆角方岛签名距离场
+  vec2 q = abs(xz) - vec2(1.75, 1.75);
+  float boxDist = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - 0.35;
+
+  float nLarge = valueNoise(xz * 3.5);
+  float nFine  = hash21(floor(xz * 58.0));
+  float nMed   = valueNoise(xz * 14.0);
+
+  // 草坪区域与外圈水彩喷溅泥土边缘
+  float grassMask = 1.0 - smoothstep(-0.38, -0.06 + (nLarge - 0.5) * 0.25, boxDist);
+  float dirtEdge  = 1.0 - smoothstep(-0.05, 0.34, boxDist + (nMed - 0.5) * 0.22 + (nFine - 0.5) * 0.26);
+
+  if (dirtEdge < 0.02) {
+    discard;
+  }
+
+  // 鲜亮卡通春草色与温暖可可泥土色
+  vec3 grassLush = mix(vec3(0.42, 0.72, 0.22), vec3(0.62, 0.85, 0.30), nLarge * 0.7 + nMed * 0.3);
+  grassLush += (valueNoise(xz * 32.0) - 0.5) * 0.07;
+
+  // 草地散落小白花与暖黄野花圆点
+  vec2 flowerCell = floor(xz * 8.5);
+  vec2 flowerFract = fract(xz * 8.5) - 0.5;
+  float fSeed = hash21(flowerCell);
+  if (fSeed > 0.87 && grassMask > 0.65) {
+    float dFlower = length(flowerFract - vec2(hash21(flowerCell + 1.3) - 0.5, hash21(flowerCell + 2.7) - 0.5) * 0.45);
+    if (dFlower < 0.11) {
+      vec3 fCol = fSeed > 0.935 ? vec3(1.0, 0.96, 0.88) : vec3(1.0, 0.86, 0.28);
+      grassLush = mix(grassLush, fCol, 0.92);
+    }
+  }
+
+  vec3 dirtCol = mix(vec3(0.60, 0.43, 0.29), vec3(0.70, 0.53, 0.38), nMed);
+  vec3 surface = mix(dirtCol, grassLush, grassMask);
+
+  // 缓缓掠过牧场的柔和斜向云影 (复刻 Sheepift 云影氛围)
+  float cloudCoord = xz.x * 0.55 + xz.y * 0.72 - uTime * 0.14;
+  float cloudWave = sin(cloudCoord * 1.35) + 0.35 * sin(xz.x * 2.1 - xz.y * 1.4);
+  float inCloudShadow = smoothstep(0.25, 0.75, cloudWave);
+  vec3 shadowTint = vec3(0.62, 0.70, 0.78);
+  surface = mix(surface, surface * shadowTint, inCloudShadow * 0.34);
+
+  fragColor = vec4(surface, dirtEdge * uStageAlpha);
+}
+`;
+
+// 2. 卡通黏土玩具质感环境道具着色器（暖阳 + 薰衣草紫蓝环境漫射）
+const PROP_VS = `#version 300 es
+layout(location = 0) in vec3 aPos;
+layout(location = 1) in vec3 aNormal;
+layout(location = 2) in vec3 aColor;
+uniform mat4 uViewProj;
+uniform vec3 uOffset;
+out vec3 vNormal;
+out vec3 vColor;
+out vec3 vWorldPos;
+void main() {
+  vec3 wp = aPos + uOffset;
+  vWorldPos = wp;
+  vNormal = aNormal;
+  vColor = aColor;
+  gl_Position = uViewProj * vec4(wp, 1.0);
+}
+`;
+
+const PROP_FS = `#version 300 es
+precision highp float;
+in vec3 vNormal;
+in vec3 vColor;
+in vec3 vWorldPos;
+uniform vec3 uCamPos;
+uniform float uAlpha;
+out vec4 fragColor;
+void main() {
+  vec3 N = normalize(vNormal);
+  vec3 L = normalize(vec3(0.55, 0.86, 0.42));
+  vec3 V = normalize(uCamPos - vWorldPos);
+  float ndl = dot(N, L) * 0.5 + 0.5;
+  float toon = smoothstep(0.32, 0.76, ndl);
+
+  vec3 shadowAmb = vec3(0.74, 0.70, 0.86);
+  vec3 sunWarm   = vec3(1.03, 0.99, 0.93);
+  vec3 lit = vColor * mix(shadowAmb, sunWarm, toon);
+
+  float rim = pow(1.0 - max(dot(N, V), 0.0), 3.2) * 0.10;
+  lit += vec3(rim * 0.95, rim * 0.92, rim);
+  fragColor = vec4(clamp(lit, 0.0, 1.0), uAlpha);
+}
+`;
+
+// 3. 卡通彩绘折纸双面着色器（正面暖白飞行员彩带与小星星贴纸，背面晴空蓝奶油波点 + 薰衣草暖阴影）
+const PAPER_VS = `#version 300 es
+layout(location = 0) in vec3 aPos;
+layout(location = 1) in vec3 aNormal;
+layout(location = 2) in vec2 aOrigUV;
+layout(location = 3) in float aHighlight;
+
+uniform mat4 uViewProj;
+
+out vec3 vWorldPos;
+out vec3 vNormal;
+out vec2 vOrigUV;
+out float vHighlight;
+
+void main() {
+  vWorldPos = aPos;
+  vNormal = aNormal;
+  vOrigUV = aOrigUV;
+  vHighlight = aHighlight;
+  gl_Position = uViewProj * vec4(aPos, 1.0);
+}
+`;
+
+const PAPER_FS = `#version 300 es
+precision highp float;
+
+in vec3 vWorldPos;
+in vec3 vNormal;
+in vec2 vOrigUV;
+in float vHighlight;
+
+uniform vec3 uCamPos;
+uniform float uTime;
+uniform int uWorkType;
+
+out vec4 fragColor;
+
+// 五角星贴纸距离场
+float sdStar5(vec2 p, float r, float rf) {
+  const vec2 k1 = vec2(0.809016994375, -0.587785252292);
+  const vec2 k2 = vec2(-k1.x, k1.y);
+  p.x = abs(p.x);
+  p -= 2.0 * max(dot(k1, p), 0.0) * k1;
+  p -= 2.0 * max(dot(k2, p), 0.0) * k2;
+  p.x = abs(p.x);
+  p.y -= r;
+  vec2 ba = rf * vec2(-k1.y, k1.x) - vec2(0, 1);
+  float h = clamp(dot(p, ba) / dot(ba, ba), 0.0, r);
+  return length(p - ba * h) * sign(p.y * ba.x - p.x * ba.y);
+}
+
+void main() {
+  vec3 N = normalize(vNormal);
+  if (!gl_FrontFacing) {
+    N = -N;
+  }
+
+  vec2 uv = vOrigUV;
+  vec3 baseColor;
+  float borderDist;
+
+  if (uWorkType == 1) {
+    // 立体折纸玫瑰花：正面深浅天鹅绒玫瑰绯红渐变，背面温润茶玫珊瑚粉花瓣纹
+    float r = length(uv);
+    float petalVeins = sin(r * 18.0 - atan(uv.y, uv.x) * 4.0) * 0.5 + 0.5;
+    if (gl_FrontFacing) {
+      vec3 deepCore  = vec3(0.60, 0.08, 0.25);
+      vec3 velvetMid = vec3(0.86, 0.20, 0.39);
+      vec3 coralTip  = vec3(0.96, 0.42, 0.56);
+      baseColor = mix(deepCore, velvetMid, smoothstep(0.08, 0.68, r));
+      baseColor = mix(baseColor, coralTip, smoothstep(0.68, 1.35, r));
+      baseColor += vec3(0.035, 0.012, 0.020) * petalVeins;
+    } else {
+      vec3 teaRoseIn  = vec3(0.91, 0.48, 0.60);
+      vec3 sakuraEdge = vec3(0.97, 0.72, 0.80);
+      baseColor = mix(teaRoseIn, sakuraEdge, smoothstep(0.18, 1.25, r));
+      baseColor += vec3(0.028, 0.015, 0.020) * petalVeins;
+    }
+    borderDist = min(1.15 - abs(uv.x), 1.15 - abs(uv.y));
+  } else {
+    if (gl_FrontFacing) {
+      baseColor = vec3(0.995, 0.982, 0.948);
+      float diag = abs(uv.x) * 1.15 - uv.y * 0.48;
+      float stripeBerry = 1.0 - smoothstep(0.035, 0.048, abs(diag - 0.88));
+      float stripeHoney = 1.0 - smoothstep(0.022, 0.034, abs(diag - 0.99));
+      baseColor = mix(baseColor, vec3(0.84, 0.31, 0.45), stripeBerry * 0.90);
+      baseColor = mix(baseColor, vec3(0.95, 0.65, 0.23), stripeHoney * 0.90);
+
+      vec2 badgeP = vec2(abs(uv.x) - 0.46, uv.y + 0.56);
+      float dCircle = length(badgeP) - 0.135;
+      if (dCircle < 0.01) {
+        baseColor = mix(baseColor, vec3(0.24, 0.60, 0.88), 1.0 - smoothstep(-0.005, 0.008, dCircle));
+        float dStar = sdStar5(badgeP * 1.05, 0.088, 0.46);
+        baseColor = mix(baseColor, vec3(1.0, 0.93, 0.45), 1.0 - smoothstep(-0.004, 0.007, dStar));
+      }
+    } else {
+      baseColor = vec3(0.55, 0.79, 0.96);
+      vec2 cell = fract(uv * 4.2) - 0.5;
+      float dotMask = 1.0 - smoothstep(0.11, 0.14, length(cell));
+      baseColor = mix(baseColor, vec3(0.86, 0.94, 1.0), dotMask * 0.65);
+    }
+    borderDist = min(1.0 - abs(uv.x), 1.4 - abs(uv.y));
+  }
+
+  float inkEdge = 1.0 - smoothstep(0.008, 0.022, borderDist);
+  baseColor = mix(baseColor, vec3(0.32, 0.22, 0.28), inkEdge * 0.55);
+
+  // 暖阳 + 薰衣草紫蓝环境补光 + 视角随动补光（彻底告别发黑死灰阴影）
+  vec3 L1 = normalize(vec3(0.52, 0.86, 0.40));
+  vec3 V  = normalize(uCamPos - vWorldPos);
+  float ndl = dot(N, L1) * 0.5 + 0.5;
+  float toon = smoothstep(0.28, 0.78, ndl);
+  float viewFill = max(dot(N, V), 0.0);
+
+  vec3 lavenderShadow = vec3(0.82, 0.79, 0.92);
+  vec3 warmSun        = vec3(1.03, 1.00, 0.95);
+  vec3 lit = baseColor * (mix(lavenderShadow, warmSun, toon) * 0.84 + 0.20 * viewFill);
+
+  float rim = pow(1.0 - viewFill, 3.0) * 0.08;
+  lit += vec3(rim);
+
+  // 试飞调校部位蜂蜜琥珀色呼吸高亮
+  if (vHighlight > 0.5) {
+    float pulse = 0.50 + 0.25 * sin(uTime * 5.2);
+    vec3 honey = vec3(1.0, 0.58, 0.12);
+    lit = mix(lit, honey, pulse);
+  }
+
+  fragColor = vec4(clamp(lit, 0.0, 1.0), 1.0);
+}
+`;
+
+// 4. 扁平矢量丝带着色器（卡通描边折痕线、胖圆弧立体箭头、飞机柔和投影、线框）
+const FLAT_VS = `#version 300 es
+layout(location = 0) in vec3 aPos;
+layout(location = 1) in vec4 aColor;
+uniform mat4 uViewProj;
+out vec4 vColor;
+void main() {
+  vColor = aColor;
+  gl_Position = uViewProj * vec4(aPos, 1.0);
+}
+`;
+
+const FLAT_FS = `#version 300 es
+precision highp float;
+in vec4 vColor;
+out vec4 fragColor;
+void main() {
+  fragColor = vColor;
+}
+`;
+
+const meadowProg = createProgram(MEADOW_VS, MEADOW_FS);
+const propProg   = createProgram(PROP_VS, PROP_FS);
+const paperProg  = createProgram(PAPER_VS, PAPER_FS);
+const flatProg   = createProgram(FLAT_VS, FLAT_FS);
+
+// 草坪圆盘 VAO
+const meadowVao = gl.createVertexArray();
+const meadowVbo = gl.createBuffer();
+gl.bindVertexArray(meadowVao);
+gl.bindBuffer(gl.ARRAY_BUFFER, meadowVbo);
+const FLOOR_Y = -0.44;
+gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([
+  -2.6, FLOOR_Y, -2.6,  -2.6, FLOOR_Y, 2.6,   2.6, FLOOR_Y, 2.6,
+  -2.6, FLOOR_Y, -2.6,   2.6, FLOOR_Y, 2.6,   2.6, FLOOR_Y, -2.6
+]), gl.STATIC_DRAW);
+gl.enableVertexAttribArray(0);
+gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 12, 0);
+
+// 卡通环境道具与云朵 VAO
+function createPropVao(floatData) {
+  const vao = gl.createVertexArray();
+  const vbo = gl.createBuffer();
+  gl.bindVertexArray(vao);
+  gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
+  gl.bufferData(gl.ARRAY_BUFFER, floatData, gl.STATIC_DRAW);
+  const stride = 9 * 4;
+  gl.enableVertexAttribArray(0);
+  gl.vertexAttribPointer(0, 3, gl.FLOAT, false, stride, 0);
+  gl.enableVertexAttribArray(1);
+  gl.vertexAttribPointer(1, 3, gl.FLOAT, false, stride, 12);
+  gl.enableVertexAttribArray(2);
+  gl.vertexAttribPointer(2, 3, gl.FLOAT, false, stride, 24);
+  return { vao, count: floatData.length / 9 };
+}
+const propsMesh = createPropVao(STATIC_PROPS_DATA);
+const cloudMesh = createPropVao(SINGLE_CLOUD_DATA);
+const calyxMesh = createPropVao(ROSE_CALYX_DATA);
+
+// 纸张主体 VAO
+const paperVao = gl.createVertexArray();
+const paperVbo = gl.createBuffer();
+gl.bindVertexArray(paperVao);
+gl.bindBuffer(gl.ARRAY_BUFFER, paperVbo);
+const PAPER_STRIDE = 9 * 4;
+gl.enableVertexAttribArray(0);
+gl.vertexAttribPointer(0, 3, gl.FLOAT, false, PAPER_STRIDE, 0);
+gl.enableVertexAttribArray(1);
+gl.vertexAttribPointer(1, 3, gl.FLOAT, false, PAPER_STRIDE, 12);
+gl.enableVertexAttribArray(2);
+gl.vertexAttribPointer(2, 2, gl.FLOAT, false, PAPER_STRIDE, 24);
+gl.enableVertexAttribArray(3);
+gl.vertexAttribPointer(3, 1, gl.FLOAT, false, PAPER_STRIDE, 32);
+
+// 丝带叠加层 VAO
+const flatVao = gl.createVertexArray();
+const flatVbo = gl.createBuffer();
+gl.bindVertexArray(flatVao);
+gl.bindBuffer(gl.ARRAY_BUFFER, flatVbo);
+const FLAT_STRIDE = 7 * 4;
+gl.enableVertexAttribArray(0);
+gl.vertexAttribPointer(0, 3, gl.FLOAT, false, FLAT_STRIDE, 0);
+gl.enableVertexAttribArray(1);
+gl.vertexAttribPointer(1, 4, gl.FLOAT, false, FLAT_STRIDE, 12);
+gl.bindVertexArray(null);
+
+/* ==================== 带深梅紫棕卡通描边的折痕丝带与胖圆弧箭头 ==================== */
+function pushFlatTri(arr, p0, p1, p2, rgba) {
+  for (const p of [p0, p1, p2]) {
+    arr.push(p[0], p[1], p[2], rgba[0], rgba[1], rgba[2], rgba[3]);
+  }
+}
+
+function pushRibbonSegment(arr, a, b, camPos, halfWidth, rgba) {
+  const dir = sub3(b, a);
+  if (len3(dir) < 1e-5) return;
+  const mid = scale3(add3(a, b), 0.5);
+  const toCam = norm3(sub3(camPos, mid));
+  const side = scale3(norm3(cross3(dir, toCam)), halfWidth);
+  const aL = sub3(a, side), aR = add3(a, side);
+  const bL = sub3(b, side), bR = add3(b, side);
+  pushFlatTri(arr, aL, aR, bR, rgba);
+  pushFlatTri(arr, aL, bR, bL, rgba);
+}
+
+const INK_OUTLINE = [0.227, 0.165, 0.200, 0.95];
+
+function buildFoldGuideLine(arr, p0, p1, type, camPos, liftY, widthScale = 1.0) {
+  if (!p0 || !p1) return;
+  const a = [p0[0], p0[1] + liftY, p0[2]];
+  const b = [p1[0], p1[1] + liftY, p1[2]];
+  const totalVec = sub3(b, a);
+  const totalLen = len3(totalVec);
+  if (totalLen < 1e-4) return;
+  const dir = scale3(totalVec, 1.0 / totalLen);
+  const wOut = 0.020 * widthScale;
+  const wIn  = 0.013 * widthScale;
+
+  if (type === "centerRef") {
+    // 纵向中轴对称参考线
+    const refCol = [0.38, 0.28, 0.34, 0.48];
+    const dash = 0.075, gap = 0.065;
+    for (let d = 0; d < totalLen; d += dash + gap) {
+      const e = Math.min(d + dash, totalLen);
+      pushRibbonSegment(arr, add3(a, scale3(dir, d)), add3(a, scale3(dir, e)), camPos, 0.0065, refCol);
+    }
+  } else if (type === "valley") {
+    const fill = [0.91, 0.24, 0.34, 1.0];
+    const dash = 0.09 * widthScale, gap = 0.055 * widthScale;
+    for (let d = 0; d < totalLen; d += dash + gap) {
+      const e = Math.min(d + dash, totalLen);
+      const sPt = add3(a, scale3(dir, d));
+      const ePt = add3(a, scale3(dir, e));
+      pushRibbonSegment(arr, sPt, ePt, camPos, wOut, INK_OUTLINE);
+      pushRibbonSegment(arr, sPt, ePt, camPos, wIn, fill);
+    }
+  } else {
+    const fill = [0.23, 0.60, 0.88, 1.0];
+    const pattern = [0.105 * widthScale, 0.045 * widthScale, 0.028 * widthScale, 0.045 * widthScale];
+    let cursor = 0, idx = 0;
+    while (cursor < totalLen) {
+      const seg = pattern[idx % 4];
+      if (idx % 2 === 0) {
+        const e = Math.min(cursor + seg, totalLen);
+        const sPt = add3(a, scale3(dir, cursor));
+        const ePt = add3(a, scale3(dir, e));
+        pushRibbonSegment(arr, sPt, ePt, camPos, wOut, INK_OUTLINE);
+        pushRibbonSegment(arr, sPt, ePt, camPos, wIn, fill);
+      }
+      cursor += seg;
+      idx++;
+    }
+  }
+}
+
+function build3DCurvedArrow(arr, samplePt, pivot, axis, targetAngle, rgb, camPos, timePhase, liftY, widthScale = 1.0, reverseDir = false) {
+  const segCount = 18;
+  const startFrac = 0.10;
+  const endFrac = 0.86;
+  const bounce = 0.014 * widthScale * Math.sin(timePhase * 4.0);
+  const arcPts = [];
+
+  const sPt = [samplePt[0], samplePt[1] + liftY, samplePt[2]];
+  const piv = [pivot[0], pivot[1] + liftY, pivot[2]];
+
+  for (let i = 0; i <= segCount; i++) {
+    const u = i / segCount;
+    const f = reverseDir ? (endFrac - (endFrac - startFrac) * u) : (startFrac + (endFrac - startFrac) * u);
+    const rotated = rotateAroundAxis(sPt, piv, axis, targetAngle * f);
+    const radial = norm3(sub3(rotated, piv));
+    arcPts.push(add3(rotated, scale3(radial, (0.028 + bounce) * widthScale)));
+  }
+
+  const halfW = 0.023 * widthScale;
+  const borderPad = 0.008 * widthScale;
+  for (let i = 0; i < segCount - 1; i++) {
+    const alpha = 0.55 + 0.45 * (i / segCount);
+    pushRibbonSegment(arr, arcPts[i], arcPts[i + 1], camPos, halfW + borderPad, [INK_OUTLINE[0], INK_OUTLINE[1], INK_OUTLINE[2], alpha]);
+  }
+  const tipBase = arcPts[segCount - 1];
+  const fwdDir = norm3(sub3(arcPts[segCount], arcPts[segCount - 1]));
+  const tipEnd = add3(arcPts[segCount], scale3(fwdDir, 0.065 * widthScale));
+  const toCam = norm3(sub3(camPos, tipBase));
+  const sideOut = scale3(norm3(cross3(fwdDir, toCam)), (halfW + borderPad) * 2.5);
+  pushFlatTri(arr, sub3(tipBase, sideOut), add3(tipBase, sideOut), add3(tipEnd, scale3(fwdDir, 0.014 * widthScale)), INK_OUTLINE);
+
+  for (let i = 0; i < segCount - 1; i++) {
+    const alpha = 0.60 + 0.40 * (i / segCount);
+    pushRibbonSegment(arr, arcPts[i], arcPts[i + 1], camPos, halfW, [rgb[0], rgb[1], rgb[2], alpha]);
+  }
+  const sideIn = scale3(norm3(cross3(fwdDir, toCam)), halfW * 2.3);
+  pushFlatTri(arr, sub3(tipBase, sideIn), add3(tipBase, sideIn), tipEnd, [rgb[0], rgb[1], rgb[2], 1.0]);
+}
+
+/* ==================== 严格单调无过冲缓动与双向动画循环 ==================== */
+function easeInOutCubicClamped(x) {
+  const t = Math.max(0.0, Math.min(1.0, x));
+  return t < 0.5 ? 4.0 * t * t * t : 1.0 - Math.pow(-2.0 * t + 2.0, 3) * 0.5;
+}
+
+function getCurrentStepProgressArray(work) {
+  const totalSteps = work.steps.length - 1;
+  if (state.mode === "tune") {
+    return new Array(totalSteps + 1).fill(1.0);
+  }
+  const arr = new Array(totalSteps + 1).fill(0.0);
+  for (let s = 1; s <= totalSteps; s++) {
+    arr[s] = Math.max(0.0, Math.min(1.0, state.stepValues[s] || 0.0));
+  }
+  return arr;
+}
+
+function advanceBidirectionalAnim(nowMs) {
+  if (state.mode !== "fold") return;
+  if (!state.activeAnim && state.animQueue.length > 0) {
+    state.activeAnim = state.animQueue.shift();
+    state.activeAnim.startTime = nowMs;
+    const work = getActiveWork();
+    const camStep = state.activeAnim.isUnfolding
+      ? Math.max(0, state.activeAnim.stepIndex - 1)
+      : state.activeAnim.stepIndex;
+    setGoalCamera(work.steps[camStep].cam);
+    updateOrbitHintUI();
+  }
+  if (!state.activeAnim) return;
+
+  const anim = state.activeAnim;
+  const elapsed = nowMs - anim.startTime;
+  if (elapsed < anim.leadMs) {
+    state.stepValues[anim.stepIndex] = anim.fromVal;
+    return;
+  }
+  const moveElapsed = elapsed - anim.leadMs;
+  if (moveElapsed >= anim.durationMs) {
+    state.stepValues[anim.stepIndex] = anim.toVal;
+    const finishedFold = !anim.isUnfolding && anim.toVal >= 0.99;
+    state.activeAnim = null;
+    if (state.animQueue.length === 0) {
+      updateOrbitHintUI();
+      if (finishedFold) spawnCuteNotes();
+    } else {
+      advanceBidirectionalAnim(nowMs);
+    }
+  } else {
+    const e = easeInOutCubicClamped(moveElapsed / anim.durationMs);
+    state.stepValues[anim.stepIndex] = anim.fromVal + (anim.toVal - anim.fromVal) * e;
+  }
+}
+
+function getCurrentTuneParams() {
+  if (state.mode !== "tune") return null;
+  const rule = FAULT_RULES[state.selectedFault];
+  const wave = 0.68 + 0.32 * Math.sin(state.tuneWaveTime * 3.4);
+  return {
+    elevonL: rule.elevonL * wave,
+    elevonR: rule.elevonR * wave,
+    dihedral: rule.dihedral * wave,
+    rule
+  };
+}
+
+function renderFrame(nowMs) {
+  const sec = nowMs * 0.001;
+
+  advanceBidirectionalAnim(nowMs);
+  state.tuneWaveTime = sec;
+
+  if (!state.userDragging) {
+    const lerp = 0.10;
+    state.camYaw += (state.goalYaw - state.camYaw) * lerp;
+    state.camPitch += (state.goalPitch - state.camPitch) * lerp;
+    state.camDist += (state.goalDist - state.camDist) * lerp;
+    for (let k = 0; k < 3; k++) {
+      state.camTarget[k] += (state.goalTarget[k] - state.camTarget[k]) * lerp;
+    }
+  }
+
+  const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+  const displayW = Math.max(1, Math.floor(canvas.clientWidth * dpr));
+  const displayH = Math.max(1, Math.floor(canvas.clientHeight * dpr));
+  if (canvas.width !== displayW || canvas.height !== displayH) {
+    canvas.width = displayW;
+    canvas.height = displayH;
+  }
+
+  gl.viewport(0, 0, canvas.width, canvas.height);
+  // 与绘本羊皮纸背景同色融合
+  gl.clearColor(0.937, 0.914, 0.859, 1.0);
+  gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+  gl.enable(gl.DEPTH_TEST);
+  gl.disable(gl.CULL_FACE);
+
+  const aspect = canvas.width / canvas.height;
+  const fitScale = aspect < 1.18 ? Math.min(1.48, 1.18 / Math.max(aspect, 0.56)) : 1.0;
+  const effDist = state.camDist * fitScale;
+  const eye = [
+    state.camTarget[0] + effDist * Math.cos(state.camPitch) * Math.sin(state.camYaw),
+    state.camTarget[1] + effDist * Math.sin(state.camPitch),
+    state.camTarget[2] + effDist * Math.cos(state.camPitch) * Math.cos(state.camYaw)
+  ];
+  const proj = mat4Perspective(38 * Math.PI / 180, aspect, 0.08, 32.0);
+  // 相机空间 z 为负值，负系数使裁剪空间 clipY 上移以避开底部悬浮卡片坞
+  proj[9] = -0.22;
+  const view = mat4LookAt(eye, state.camTarget, [0, 1, 0]);
+  const viewProj = mat4Mul(proj, view);
+
+  // 当镜头转到机腹下方仰视查看背面穿插结构时，牧场沙盘平滑淡出避免遮挡视线
+  const stageAlpha = Math.max(0.0, Math.min(1.0, (state.camPitch + 0.12) / 0.35));
+
+  // 纸飞机轻柔悬浮呼吸位移
+  const floatY = state.mode === "tune" ? 0.04 + 0.022 * Math.sin(sec * 2.4) : 0.012 * Math.sin(sec * 1.8);
+
+  const work = getActiveWork();
+  const stepProg = getCurrentStepProgressArray(work);
+  const tuneParams = getCurrentTuneParams();
+  const tPanels = computeTransformedPanels(work, stepProg, tuneParams, floatY);
+
+  // 1. 渲染微缩牧场草坪浮岛与卡通道具舞台
+  if (stageAlpha > 0.01) {
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+    gl.useProgram(meadowProg);
+    gl.uniformMatrix4fv(gl.getUniformLocation(meadowProg, "uViewProj"), false, viewProj);
+    gl.uniform1f(gl.getUniformLocation(meadowProg, "uTime"), sec);
+    gl.uniform1f(gl.getUniformLocation(meadowProg, "uStageAlpha"), stageAlpha);
+    gl.bindVertexArray(meadowVao);
+    gl.drawArrays(gl.TRIANGLES, 0, 6);
+
+    gl.useProgram(propProg);
+    gl.uniformMatrix4fv(gl.getUniformLocation(propProg, "uViewProj"), false, viewProj);
+    gl.uniform3fv(gl.getUniformLocation(propProg, "uCamPos"), new Float32Array(eye));
+    gl.uniform1f(gl.getUniformLocation(propProg, "uAlpha"), stageAlpha);
+    gl.uniform3f(gl.getUniformLocation(propProg, "uOffset"), 0.0, 0.0, 0.0);
+    gl.bindVertexArray(propsMesh.vao);
+    gl.drawArrays(gl.TRIANGLES, 0, propsMesh.count);
+
+    // 玫瑰立起花冠后在底部衬托翠绿四叶小花萼舞台装饰
+    if (work.id === "rose" && state.currentStep >= 5) {
+      gl.bindVertexArray(calyxMesh.vao);
+      gl.uniform3f(gl.getUniformLocation(propProg, "uOffset"), 0.0, floatY, 0.0);
+      gl.drawArrays(gl.TRIANGLES, 0, calyxMesh.count);
+    }
+
+    // 两朵缓缓飘动的蓬松小云团
+    gl.bindVertexArray(cloudMesh.vao);
+    const c1x = -1.75 + Math.sin(sec * 0.35) * 0.18;
+    const c2x =  1.85 + Math.cos(sec * 0.28) * 0.16;
+    gl.uniform3f(gl.getUniformLocation(propProg, "uOffset"), c1x, 0.82 + Math.sin(sec * 0.9) * 0.03, -1.65);
+    gl.drawArrays(gl.TRIANGLES, 0, cloudMesh.count);
+    gl.uniform3f(gl.getUniformLocation(propProg, "uOffset"), c2x, 0.72 + Math.cos(sec * 0.8) * 0.03, -1.45);
+    gl.drawArrays(gl.TRIANGLES, 0, cloudMesh.count);
+  }
+
+  // 2. 组装当前折纸作品极简面板、无缝折脊与草地接触投影
+  const paperData = [];
+  const shadowData = [];
+  const wireData = [];
+  const shadowY = FLOOR_Y + 0.004;
+  const shadowColor = [0.18, 0.26, 0.14, 0.24 * stageAlpha];
+  const wireColor = [0.227, 0.165, 0.200, 0.92];
+
+  function emitPaperTri(p0, p1, p2, uv0, uv1, uv2, normal, highlight) {
+    paperData.push(
+      p0[0], p0[1], p0[2], normal[0], normal[1], normal[2], uv0[0], uv0[2], highlight,
+      p1[0], p1[1], p1[2], normal[0], normal[1], normal[2], uv1[0], uv1[2], highlight,
+      p2[0], p2[1], p2[2], normal[0], normal[1], normal[2], uv2[0], uv2[2], highlight
+    );
+  }
+
+  for (const tp of tPanels) {
+    const { pts, normal, panel } = tp;
+    const orig = panel.orig;
+    const hl = (tuneParams && work.id === "airplane" && tuneParams.rule.highlightTest(panel)) ? 1.0 : 0.0;
+
+    for (let i = 1; i < pts.length - 1; i++) {
+      emitPaperTri(pts[0], pts[i], pts[i + 1], orig[0], orig[i], orig[i + 1], normal, hl);
+
+      if (stageAlpha > 0.02) {
+        const s0 = [pts[0][0] - 0.14, shadowY, pts[0][2] - 0.10];
+        const s1 = [pts[i][0] - 0.14, shadowY, pts[i][2] - 0.10];
+        const s2 = [pts[i + 1][0] - 0.14, shadowY, pts[i + 1][2] - 0.10];
+        pushFlatTri(shadowData, s0, s1, s2, shadowColor);
+      }
+
+      if (state.wireframe) {
+        pushRibbonSegment(wireData, pts[0], pts[i], eye, 0.005, wireColor);
+        pushRibbonSegment(wireData, pts[i], pts[i + 1], eye, 0.005, wireColor);
+        if (i === 1) pushRibbonSegment(wireData, pts[0], pts[1], eye, 0.005, wireColor);
+        if (i === pts.length - 2) pushRibbonSegment(wireData, pts[pts.length - 1], pts[0], eye, 0.005, wireColor);
+      }
+    }
+  }
+
+  for (const h of work.mesh.hinges) {
+    const tp1 = tPanels[h.p1];
+    const tp2 = tPanels[h.p2];
+    const u1 = tp1.pts[h.a0], v1 = tp1.pts[h.a1];
+    const v2 = tp2.pts[h.b0], u2 = tp2.pts[h.b1];
+    const dSame = len3(sub3(tp1.panel.orig[h.a0], tp2.panel.orig[h.b1]));
+    const pA0 = u1, pA1 = v1;
+    const pB0 = dSame < 1e-4 ? u2 : v2;
+    const pB1 = dSame < 1e-4 ? v2 : u2;
+
+    if (len3(sub3(pA0, pB0)) > 1e-5 || len3(sub3(pA1, pB1)) > 1e-5) {
+      const n1 = cross3(sub3(pA0, pA1), sub3(pB0, pA1));
+      const spineNorm = len3(n1) > 1e-7 ? norm3(n1) : tp1.normal;
+      const uvA0 = tp1.panel.orig[h.a0], uvA1 = tp1.panel.orig[h.a1];
+      const hl = (tuneParams && work.id === "airplane" && (tuneParams.rule.highlightTest(tp1.panel) && tuneParams.rule.highlightTest(tp2.panel))) ? 1.0 : 0.0;
+      emitPaperTri(pA1, pA0, pB0, uvA1, uvA0, uvA0, spineNorm, hl);
+      emitPaperTri(pA1, pB0, pB1, uvA1, uvA0, uvA1, spineNorm, hl);
+    }
+  }
+
+  // 绘制草地接触投影
+  if (shadowData.length > 0) {
+    gl.enable(gl.BLEND);
+    gl.depthMask(false);
+    gl.useProgram(flatProg);
+    gl.uniformMatrix4fv(gl.getUniformLocation(flatProg, "uViewProj"), false, viewProj);
+    gl.bindVertexArray(flatVao);
+    gl.bindBuffer(gl.ARRAY_BUFFER, flatVbo);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(shadowData), gl.DYNAMIC_DRAW);
+    gl.drawArrays(gl.TRIANGLES, 0, shadowData.length / 7);
+    gl.depthMask(true);
+  }
+
+  // 3. 渲染卡通彩绘双面折纸主体
+  gl.disable(gl.BLEND);
+  gl.useProgram(paperProg);
+  gl.uniformMatrix4fv(gl.getUniformLocation(paperProg, "uViewProj"), false, viewProj);
+  gl.uniform3fv(gl.getUniformLocation(paperProg, "uCamPos"), new Float32Array(eye));
+  gl.uniform1f(gl.getUniformLocation(paperProg, "uTime"), sec);
+  gl.uniform1i(gl.getUniformLocation(paperProg, "uWorkType"), work.id === "rose" ? 1 : 0);
+  gl.bindVertexArray(paperVao);
+  gl.bindBuffer(gl.ARRAY_BUFFER, paperVbo);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(paperData), gl.DYNAMIC_DRAW);
+  gl.drawArrays(gl.TRIANGLES, 0, paperData.length / 9);
+
+  // 3.5 绘制纸张真实边界与已翻折层轮廓墨水边线（向镜头微移 0.0025 小于层间距 DELTA，确保叠放上层纸角边缘清晰且被遮挡下层不透出）
+  const contourData = [];
+  const contourColor = [0.227, 0.165, 0.200, 0.58];
+  function pushContourEdge(ptA, ptB) {
+    const biasA = add3(ptA, scale3(norm3(sub3(eye, ptA)), 0.0024));
+    const biasB = add3(ptB, scale3(norm3(sub3(eye, ptB)), 0.0024));
+    pushRibbonSegment(contourData, biasA, biasB, eye, 0.0038, contourColor);
+  }
+
+  if (!state.wireframe) {
+    for (const be of work.mesh.boundaryEdges) {
+      const pts = tPanels[be.pIdx].pts;
+      pushContourEdge(pts[be.i0], pts[be.i1]);
+    }
+    for (const se of work.mesh.splitEdges) {
+      const tp1 = tPanels[se.p1], tp2 = tPanels[se.p2];
+      const dSame = len3(sub3(tp1.panel.orig[se.a0], tp2.panel.orig[se.b1]));
+      const bMatch0 = dSame < 1e-4 ? se.b1 : se.b0;
+      const bMatch1 = dSame < 1e-4 ? se.b0 : se.b1;
+      if (len3(sub3(tp1.pts[se.a0], tp2.pts[bMatch0])) > 1e-4 || len3(sub3(tp1.pts[se.a1], tp2.pts[bMatch1])) > 1e-4) {
+        pushContourEdge(tp1.pts[se.a0], tp1.pts[se.a1]);
+        pushContourEdge(tp2.pts[se.b0], tp2.pts[se.b1]);
+      }
+    }
+    for (const h of work.mesh.hinges) {
+      const tp1 = tPanels[h.p1], tp2 = tPanels[h.p2];
+      if (dot3(tp1.normal, tp2.normal) < 0.985) {
+        pushContourEdge(tp1.pts[h.a0], tp1.pts[h.a1]);
+      }
+    }
+  }
+
+  if (contourData.length > 0) {
+    gl.enable(gl.BLEND);
+    gl.depthFunc(gl.LEQUAL);
+    gl.useProgram(flatProg);
+    gl.uniformMatrix4fv(gl.getUniformLocation(flatProg, "uViewProj"), false, viewProj);
+    gl.bindVertexArray(flatVao);
+    gl.bindBuffer(gl.ARRAY_BUFFER, flatVbo);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(contourData), gl.DYNAMIC_DRAW);
+    gl.drawArrays(gl.TRIANGLES, 0, contourData.length / 7);
+  }
+
+  // 4. 渲染卡通描边红蓝折痕线、胖圆弧立体箭头与低模线框
+  const overlayData = [...wireData];
+
+  if (state.mode === "fold") {
+    // 若正在执行退回展开动画，显示正在展开的那一步折痕与反向展开箭头；否则显示当前步（含第 0 步预折提示线）
+    const isUnfoldingNow = Boolean(state.activeAnim && state.activeAnim.isUnfolding);
+    const guideStepIdx = state.activeAnim ? state.activeAnim.stepIndex : state.currentStep;
+    const stepCfg = work.steps[guideStepIdx];
+    if (stepCfg && stepCfg.guides) {
+      for (const g of stepCfg.guides) {
+        const sc = g.scale || 1.0;
+        buildFoldGuideLine(overlayData, g.p0, g.p1, g.type, eye, floatY, sc);
+        if (g.opId) {
+          const op = work.mesh.operations[g.opId];
+          const arrowRgb = g.type === "valley" ? [0.92, 0.26, 0.36] : [0.23, 0.60, 0.88];
+          build3DCurvedArrow(overlayData, g.samplePt, op.pivot, op.axis, op.maxAngle, arrowRgb, eye, sec, floatY, sc, isUnfoldingNow);
+        }
+      }
+    }
+  } else if (state.mode === "tune" && work.id === "airplane") {
+    const honeyRgb = [0.96, 0.56, 0.14];
+    const honeyFill = [0.96, 0.56, 0.14, 1.0];
+    const rule = FAULT_RULES[state.selectedFault];
+    for (const tp of tPanels) {
+      if (tp.panel.isElevonR || tp.panel.isElevonL) {
+        for (let i = 0; i < tp.panel.orig.length; i++) {
+          const j = (i + 1) % tp.panel.orig.length;
+          if (Math.abs(tp.panel.orig[i][2] - ELEVON_Z) < 1e-4 && Math.abs(tp.panel.orig[j][2] - ELEVON_Z) < 1e-4) {
+            pushRibbonSegment(overlayData, tp.pts[i], tp.pts[j], eye, 0.018, INK_OUTLINE);
+            pushRibbonSegment(overlayData, tp.pts[i], tp.pts[j], eye, 0.011, honeyFill);
+          }
+        }
+      }
+    }
+    const liftY = Math.sin(rule.dihedral) * 0.38;
+    build3DCurvedArrow(
+      overlayData,
+      [0.42, WING_Y + liftY + (rule.elevonR >= 0 ? 0.02 : -0.02), -1.42],
+      [0.42, WING_Y + liftY, ELEVON_Z],
+      FOLD_OPERATIONS.elevon_R.axis,
+      rule.elevonR * 2.2,
+      honeyRgb, eye, sec, floatY
+    );
+    build3DCurvedArrow(
+      overlayData,
+      [-0.42, WING_Y + liftY + (rule.elevonL >= 0 ? 0.02 : -0.02), -1.42],
+      [-0.42, WING_Y + liftY, ELEVON_Z],
+      FOLD_OPERATIONS.elevon_L.axis,
+      rule.elevonL * 2.2,
+      honeyRgb, eye, sec, floatY
+    );
+  }
+
+  if (overlayData.length > 0) {
+    gl.enable(gl.BLEND);
+    gl.depthMask(false);
+    gl.enable(gl.POLYGON_OFFSET_FILL);
+    gl.polygonOffset(-3.0, -3.0);
+    gl.useProgram(flatProg);
+    gl.uniformMatrix4fv(gl.getUniformLocation(flatProg, "uViewProj"), false, viewProj);
+    gl.bindVertexArray(flatVao);
+    gl.bindBuffer(gl.ARRAY_BUFFER, flatVbo);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(overlayData), gl.DYNAMIC_DRAW);
+    gl.drawArrays(gl.TRIANGLES, 0, overlayData.length / 7);
+    gl.disable(gl.POLYGON_OFFSET_FILL);
+    gl.depthMask(true);
+  }
+
+  requestAnimationFrame(renderFrame);
+}
+
+/* ==================== 导出纯净折纸低模 .OBJ 供 Blender 检查 ==================== */
+function exportCurrentObjForBlender() {
+  const work = getActiveWork();
+  const mesh = work.mesh;
+  const lines = [
+    `# Minimal Origami Low-Poly Mesh (${work.id}) for Blender`,
+    `# Unique Crease Pattern Vertices: ${mesh.uniqueVerts.length}`,
+    `# Convex Panels: ${mesh.panels.length}, Triangles: ${mesh.panelTriangles}`
+  ];
+
+  if (state.mode === "fold" && state.currentStep === 0) {
+    for (const v of mesh.uniqueVerts) {
+      lines.push(`v ${v[0].toFixed(6)} ${v[1].toFixed(6)} ${v[2].toFixed(6)}`);
+    }
+    for (const p of mesh.panels) {
+      lines.push("f " + p.vids.map(id => id + 1).join(" "));
+    }
+  } else {
+    const stepProg = getCurrentStepProgressArray(work);
+    const tuneParams = getCurrentTuneParams();
+    const tPanels = computeTransformedPanels(work, stepProg, tuneParams, 0.0);
+    let vCounter = 1;
+    const panelStartIdx = [];
+
+    for (const tp of tPanels) {
+      panelStartIdx.push(vCounter);
+      const faceIds = [];
+      for (const pt of tp.pts) {
+        lines.push(`v ${pt[0].toFixed(6)} ${pt[1].toFixed(6)} ${pt[2].toFixed(6)}`);
+        faceIds.push(vCounter++);
+      }
+      lines.push("f " + faceIds.join(" "));
+    }
+
+    for (const h of mesh.hinges) {
+      const tp1 = tPanels[h.p1], tp2 = tPanels[h.p2];
+      const dSame = len3(sub3(tp1.panel.orig[h.a0], tp2.panel.orig[h.b1]));
+      const idxA0 = panelStartIdx[h.p1] + h.a0;
+      const idxA1 = panelStartIdx[h.p1] + h.a1;
+      const idxB0 = panelStartIdx[h.p2] + (dSame < 1e-4 ? h.b1 : h.b0);
+      const idxB1 = panelStartIdx[h.p2] + (dSame < 1e-4 ? h.b0 : h.b1);
+      if (len3(sub3(tp1.pts[h.a0], tp2.pts[dSame < 1e-4 ? h.b1 : h.b0])) > 1e-5 ||
+          len3(sub3(tp1.pts[h.a1], tp2.pts[dSame < 1e-4 ? h.b0 : h.b1])) > 1e-5) {
+        lines.push(`f ${idxA1} ${idxA0} ${idxB0} ${idxB1}`);
+      }
+    }
+  }
+
+  const blob = new Blob([lines.join("\n")], { type: "text/plain;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  const suffix = state.mode === "tune" ? `tuned_${state.selectedFault}` : `step_${state.currentStep}`;
+  a.href = url;
+  a.download = `${work.filePrefix}_${suffix}.obj`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+/* ==================== 360° 轨道旋转与缩放交互 ==================== */
+const activePointers = new Map();
+let lastDragX = 0, lastDragY = 0, lastPinchDist = 0;
+
+canvas.addEventListener("pointerdown", e => {
+  canvas.setPointerCapture(e.pointerId);
+  activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  state.userDragging = true;
+  if (activePointers.size === 1) {
+    lastDragX = e.clientX;
+    lastDragY = e.clientY;
+  } else if (activePointers.size === 2) {
+    const pts = Array.from(activePointers.values());
+    lastPinchDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+  }
+});
+
+canvas.addEventListener("pointermove", e => {
+  if (!activePointers.has(e.pointerId)) return;
+  activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+  if (activePointers.size === 1) {
+    const dx = e.clientX - lastDragX;
+    const dy = e.clientY - lastDragY;
+    lastDragX = e.clientX;
+    lastDragY = e.clientY;
+    state.camYaw -= dx * 0.0085;
+    state.camPitch = Math.max(-1.46, Math.min(1.46, state.camPitch + dy * 0.0085));
+    state.goalYaw = state.camYaw;
+    state.goalPitch = state.camPitch;
+  } else if (activePointers.size === 2) {
+    const pts = Array.from(activePointers.values());
+    const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+    if (lastPinchDist > 5) {
+      const ratio = lastPinchDist / Math.max(dist, 5);
+      state.camDist = Math.max(1.35, Math.min(6.8, state.camDist * ratio));
+      state.goalDist = state.camDist;
+    }
+    lastPinchDist = dist;
+  }
+});
+
+function handlePointerUp(e) {
+  activePointers.delete(e.pointerId);
+  if (activePointers.size === 0) {
+    state.userDragging = false;
+  } else if (activePointers.size === 1) {
+    const remain = Array.from(activePointers.values())[0];
+    lastDragX = remain.x;
+    lastDragY = remain.y;
+  }
+}
+canvas.addEventListener("pointerup", handlePointerUp);
+canvas.addEventListener("pointercancel", handlePointerUp);
+
+canvas.addEventListener("wheel", e => {
+  e.preventDefault();
+  const factor = Math.exp(e.deltaY * 0.0011);
+  state.camDist = Math.max(1.35, Math.min(6.8, state.camDist * factor));
+  state.goalDist = state.camDist;
+}, { passive: false });
+
+/* ==================== 手作票据卡片坞与界面联动 ==================== */
+const stepCardsDockEl = document.getElementById("stepCardsDock");
+const faultCardsDockEl = document.getElementById("faultCardsDock");
+const foldActionRowEl = document.getElementById("foldActionRow");
+const foldBadgeEl = document.getElementById("foldBadge");
+const promptTextEl = document.getElementById("promptText");
+const orbitHintEl = document.getElementById("orbitHint");
+const btnPrev = document.getElementById("btnPrev");
+const btnReplay = document.getElementById("btnReplay");
+const btnNext = document.getElementById("btnNext");
+
+function updateOrbitHintUI() {
+  const work = getActiveWork();
+  if (state.mode === "tune") {
+    orbitHintEl.textContent = "✦ 橙色高亮为需微调部位 · 拖动 360° 旋转";
+    orbitHintEl.classList.remove("playing");
+    return;
+  }
+  if (state.activeAnim) {
+    const label = work.steps[state.activeAnim.stepIndex].label;
+    orbitHintEl.textContent = state.activeAnim.isUnfolding
+      ? `↺ 正在退回展开${label}...`
+      : `♪ 正在折叠${label}...`;
+    orbitHintEl.classList.add("playing");
+  } else if (state.currentStep === 0) {
+    orbitHintEl.textContent = "● 折线已标出 · 点击下一步开始折叠";
+    orbitHintEl.classList.remove("playing");
+  } else {
+    orbitHintEl.textContent = "● 已自动暂停 · 拖动 360° 查看背面穿插";
+    orbitHintEl.classList.remove("playing");
+  }
+}
+
+function syncWorkHeaderUI() {
+  const work = getActiveWork();
+  document.getElementById("btnWorkAirplane").classList.toggle("berry", work.id === "airplane");
+  document.getElementById("btnWorkRose").classList.toggle("berry", work.id === "rose");
+  document.getElementById("tabTune").style.display = work.hasTuning ? "inline-flex" : "none";
+  document.getElementById("statModelLabel").textContent = work.label;
+  document.getElementById("statVerts").textContent = `${work.mesh.uniqueVerts.length} 点`;
+  document.getElementById("statTris").textContent = `${work.mesh.panelTriangles} 面`;
+  document.getElementById("paperSwatchText").textContent = work.swatchText;
+  document.getElementById("paperSwatchSample").classList.toggle("rose-swatch", work.id === "rose");
+  document.getElementById("btnViewSpecial").textContent = work.specialViewLabel;
+  stepCardsDockEl.style.setProperty("--dock-cols", String(work.steps.length));
+}
+
+function renderStepUI() {
+  const work = getActiveWork();
+  stepCardsDockEl.innerHTML = "";
+  if (state.mode === "fold") {
+    stepCardsDockEl.style.display = "grid";
+    foldActionRowEl.style.display = "flex";
+    faultCardsDockEl.style.display = "none";
+
+    work.steps.forEach((cfg, idx) => {
+      const card = document.createElement("button");
+      card.type = "button";
+      const statusCls = idx === state.currentStep ? "current" : (idx < state.currentStep ? "done" : "locked");
+      card.className = `step-ticket ${statusCls}`;
+      card.style.transform = `rotate(${cfg.tilt}deg)`;
+      const dots = idx <= state.currentStep ? "● ●" : "● ○";
+      card.innerHTML = `
+        <span class="dots-corner">${dots}</span>
+        ${cfg.svg}
+        <span class="step-caption">${cfg.sub}</span>
+        <span class="bottom-strip">${cfg.label}</span>
+      `;
+      card.addEventListener("click", () => goToStep(idx));
+      stepCardsDockEl.appendChild(card);
+    });
+
+    const cur = work.steps[state.currentStep];
+    foldBadgeEl.textContent = cur.badgeText;
+    foldBadgeEl.className = `action-stamp ${cur.badgeType}`;
+    promptTextEl.textContent = cur.prompt;
+
+    btnPrev.disabled = state.currentStep <= 0;
+    btnReplay.disabled = state.currentStep <= 0;
+    btnNext.disabled = state.currentStep >= work.steps.length - 1;
+  } else {
+    stepCardsDockEl.style.display = "none";
+    foldActionRowEl.style.display = "none";
+    faultCardsDockEl.style.display = "grid";
+
+    const rule = FAULT_RULES[state.selectedFault];
+    foldBadgeEl.textContent = "姿态排障";
+    foldBadgeEl.className = "action-stamp tune";
+    promptTextEl.textContent = rule.prompt;
+  }
+  updateOrbitHintUI();
+}
+
+function setGoalCamera(cam) {
+  state.goalYaw = cam.yaw;
+  state.goalPitch = cam.pitch;
+  state.goalDist = cam.dist;
+  state.goalTarget = [...cam.target];
+}
+
+function goToStep(targetIdx) {
+  const work = getActiveWork();
+  const maxIdx = work.steps.length - 1;
+  const clamped = Math.max(0, Math.min(maxIdx, targetIdx));
+  const prevStep = state.currentStep;
+
+  // 若正在动画中途切换目标，基于当前各步实时角度无缝衔接新队列
+  state.animQueue = [];
+  state.activeAnim = null;
+
+  if (clamped > prevStep) {
+    for (let s = 1; s <= clamped; s++) {
+      const curVal = state.stepValues[s] || 0.0;
+      if (curVal < 0.999) {
+        const isSingleAdvance = (clamped === prevStep + 1 && s === clamped);
+        const leadMs = (isSingleAdvance && prevStep >= 1 && curVal < 0.01) ? 260 : 40;
+        const durMs  = (clamped - prevStep > 1) ? 460 : 940;
+        state.animQueue.push({
+          stepIndex: s,
+          fromVal: curVal,
+          toVal: 1.0,
+          leadMs,
+          durationMs: durMs * (1.0 - curVal),
+          isUnfolding: false
+        });
+      }
+    }
+  } else if (clamped < prevStep) {
+    for (let s = maxIdx; s > clamped; s--) {
+      const curVal = state.stepValues[s] || 0.0;
+      if (curVal > 0.001) {
+        const durMs = (prevStep - clamped > 1) ? 420 : 820;
+        state.animQueue.push({
+          stepIndex: s,
+          fromVal: curVal,
+          toVal: 0.0,
+          leadMs: 0,
+          durationMs: durMs * curVal,
+          isUnfolding: true
+        });
+      }
+    }
+  }
+
+  state.currentStep = clamped;
+  if (state.animQueue.length === 0) {
+    setGoalCamera(work.steps[clamped].cam);
+  }
+  renderStepUI();
+}
+
+function replayCurrentStep() {
+  const s = state.currentStep;
+  if (s <= 0) return;
+  const curVal = state.stepValues[s] || 0.0;
+  state.animQueue = [];
+  state.activeAnim = null;
+  if (curVal > 0.01) {
+    state.animQueue.push({
+      stepIndex: s,
+      fromVal: curVal,
+      toVal: 0.0,
+      leadMs: 0,
+      durationMs: 420 * curVal,
+      isUnfolding: true
+    });
+  }
+  state.animQueue.push({
+    stepIndex: s,
+    fromVal: 0.0,
+    toVal: 1.0,
+    leadMs: 240,
+    durationMs: 940,
+    isUnfolding: false
+  });
+  renderStepUI();
+}
+
+function switchWork(workId, initialStep = 0) {
+  state.workId = workId;
+  state.mode = "fold";
+  const work = getActiveWork();
+  state.stepValues = new Array(work.steps.length).fill(0.0);
+  for (let s = 1; s <= initialStep; s++) state.stepValues[s] = 1.0;
+  state.animQueue = [];
+  state.activeAnim = null;
+  state.currentStep = initialStep;
+  document.getElementById("tabFold").classList.add("berry");
+  document.getElementById("tabTune").classList.remove("berry");
+  syncWorkHeaderUI();
+  setGoalCamera(work.steps[initialStep].cam);
+  renderStepUI();
+}
+
+btnPrev.addEventListener("click", () => goToStep(state.currentStep - 1));
+btnNext.addEventListener("click", () => goToStep(state.currentStep + 1));
+btnReplay.addEventListener("click", () => replayCurrentStep());
+
+document.getElementById("btnWorkAirplane").addEventListener("click", () => switchWork("airplane", 0));
+document.getElementById("btnWorkRose").addEventListener("click", () => switchWork("rose", 0));
+
+document.getElementById("tabFold").addEventListener("click", () => {
+  const work = getActiveWork();
+  state.mode = "fold";
+  document.getElementById("tabFold").classList.add("berry");
+  document.getElementById("tabTune").classList.remove("berry");
+  setGoalCamera(work.steps[state.currentStep].cam);
+  renderStepUI();
+});
+
+document.getElementById("tabTune").addEventListener("click", () => {
+  if (!getActiveWork().hasTuning) return;
+  state.mode = "tune";
+  document.getElementById("tabTune").classList.add("berry");
+  document.getElementById("tabFold").classList.remove("berry");
+  setGoalCamera(FAULT_RULES[state.selectedFault].cam);
+  renderStepUI();
+  spawnCuteNotes();
+});
+
+document.querySelectorAll(".fault-ticket").forEach(card => {
+  card.addEventListener("click", () => {
+    document.querySelectorAll(".fault-ticket").forEach(c => c.classList.remove("selected"));
+    card.classList.add("selected");
+    state.selectedFault = card.dataset.fault;
+    setGoalCamera(FAULT_RULES[state.selectedFault].cam);
+    renderStepUI();
+    spawnCuteNotes();
+  });
+});
+
+document.getElementById("btnWireframe").addEventListener("click", e => {
+  state.wireframe = !state.wireframe;
+  e.currentTarget.classList.toggle("active-toggle", state.wireframe);
+});
+
+document.getElementById("btnExportObj").addEventListener("click", exportCurrentObjForBlender);
+
+document.querySelectorAll(".view-sticker").forEach(btn => {
+  btn.addEventListener("click", () => {
+    const work = getActiveWork();
+    const view = btn.dataset.view;
+    if (view === "iso") {
+      setGoalCamera(work.isoCam);
+    } else if (view === "belly") {
+      setGoalCamera(work.bellyCam);
+    } else if (view === "special") {
+      setGoalCamera(work.specialCam);
+    }
+  });
+});
+
+switchWork("airplane", 0);
+requestAnimationFrame(renderFrame);
+</script>
+</body>
+</html>
